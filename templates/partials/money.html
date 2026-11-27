@@ -26,50 +26,7 @@
             </div>
         </div>
 
-        <div class="section-block">
-            <div class="section-title">支出類別</div>
-            <div class="notion-table">
-                <div class="nt-row nt-header">
-                    <div class="nt-cell" style="flex:1">名稱</div>
-                    <div class="nt-cell" style="width:100px; justify-content:flex-end;">小計</div>
-                    <div class="nt-cell" style="width:100px; justify-content:flex-end;">預算</div>
-                    <div class="nt-cell" style="width:100px; justify-content:center;">狀態</div>
-                    <div class="nt-cell" style="width:70px"></div>
-                </div>
-                <div id="category-expense-list"></div>
-                <div class="nt-row input-row">
-                    <div class="nt-cell" style="flex:1; padding:0 5px;"><input type="text" id="new-exp-name"
-                            placeholder="新增支出類別..." class="table-input"></div>
-                    <div class="nt-cell" style="width:100px; padding:0 5px;"><input type="number" id="new-exp-budget"
-                            placeholder="預算" class="table-input num-input"></div>
-                    <div class="nt-cell" style="width:100px;"></div>
-                    <div class="nt-cell" style="width:100px;"></div>
-                    <div class="nt-cell" style="width:70px; justify-content:center;"><i
-                            class="fa-solid fa-plus action-icon" onclick="addCategory('expense')"></i></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="section-block">
-            <div class="section-title">收入類別</div>
-            <div class="notion-table">
-                <div class="nt-row nt-header">
-                    <div class="nt-cell" style="flex:1">名稱</div>
-                    <div class="nt-cell" style="width:120px; justify-content:flex-end;">小計</div>
-                    <div class="nt-cell" style="width:70px"></div>
-                </div>
-                <div id="category-income-list"></div>
-                <div class="nt-row input-row">
-                    <div class="nt-cell" style="flex:1; padding:0 5px;"><input type="text" id="new-inc-name"
-                            placeholder="新增收入類別..." class="table-input"></div>
-                    <div class="nt-cell" style="width:120px;"></div>
-                    <div class="nt-cell" style="width:70px; justify-content:center;"><i
-                            class="fa-solid fa-plus action-icon" onclick="addCategory('income')"></i></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="section-block">
+        <div class="section-block money-transactions">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <div class="section-title" style="margin-bottom:0;">交易紀錄</div>
                 <div style="display:flex; gap:8px;">
@@ -95,6 +52,61 @@
                 </div>
                 <div id="transaction-list"></div>
             </div>
+        </div>
+        <details class="section-block money-categories" data-kind="expense">
+            <summary class="section-title">支出類別</summary>
+            <button type="button" class="money-add-category" onclick="openAddCategoryModal('expense')">＋ 新增支出類別</button>
+            <div class="notion-table">
+                <div class="nt-row nt-header">
+                    <div class="nt-cell" style="flex:1">名稱</div>
+                    <div class="nt-cell" style="width:100px; justify-content:flex-end;">小計</div>
+                    <div class="nt-cell" style="width:100px; justify-content:flex-end;">預算</div>
+                    <div class="nt-cell" style="width:100px; justify-content:center;">狀態</div>
+                    <div class="nt-cell" style="width:70px"></div>
+                </div>
+                <div id="category-expense-list"></div>
+                <div class="nt-row input-row">
+                    <div class="nt-cell" style="flex:1; padding:0 5px;"><input type="text" id="new-exp-name"
+                            placeholder="新增支出類別..." class="table-input"></div>
+                    <div class="nt-cell" style="width:100px; padding:0 5px;"><input type="number" id="new-exp-budget"
+                            placeholder="預算" class="table-input num-input"></div>
+                    <div class="nt-cell" style="width:100px;"></div>
+                    <div class="nt-cell" style="width:100px;"></div>
+                    <div class="nt-cell" style="width:70px; justify-content:center;"><i
+                            class="fa-solid fa-plus action-icon" onclick="addCategory('expense')"></i></div>
+                </div>
+            </div>
+        </details>
+
+        <details class="section-block money-categories" data-kind="income">
+            <summary class="section-title">收入類別</summary>
+            <button type="button" class="money-add-category" onclick="openAddCategoryModal('income')">＋ 新增收入類別</button>
+            <div class="notion-table">
+                <div class="nt-row nt-header">
+                    <div class="nt-cell" style="flex:1">名稱</div>
+                    <div class="nt-cell" style="width:120px; justify-content:flex-end;">小計</div>
+                    <div class="nt-cell" style="width:70px"></div>
+                </div>
+                <div id="category-income-list"></div>
+                <div class="nt-row input-row">
+                    <div class="nt-cell" style="flex:1; padding:0 5px;"><input type="text" id="new-inc-name"
+                            placeholder="新增收入類別..." class="table-input"></div>
+                    <div class="nt-cell" style="width:120px;"></div>
+                    <div class="nt-cell" style="width:70px; justify-content:center;"><i
+                            class="fa-solid fa-plus action-icon" onclick="addCategory('income')"></i></div>
+                </div>
+            </div>
+        </details>
+
+    </div>
+
+    <div id="add-category-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="add-category-title" style="width:350px;text-align:left;">
+            <h3 id="add-category-title">新增類別</h3>
+            <label for="add-category-name">名稱</label>
+            <input id="add-category-name" class="modal-input" maxlength="100">
+            <div id="add-category-budget-group"><label for="add-category-budget">預算</label><input id="add-category-budget" class="modal-input" type="number" min="0"></div>
+            <div class="money-dialog-actions"><button class="btn-modal" onclick="closeAddCategoryModal()">取消</button><button class="btn-modal btn-confirm" onclick="submitAddCategory()">新增</button></div>
         </div>
     </div>
 

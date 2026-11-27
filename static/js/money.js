@@ -3,6 +3,9 @@ let currentCategories = [];
 
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('m-date').valueAsDate = new Date();
+    const layout = matchMedia('(max-width: 768px)');
+    const sync = () => document.querySelectorAll('.money-categories').forEach(el => el.open = !layout.matches);
+    sync(); layout.addEventListener('change', sync);
 });
 
 async function loadMoney() {
@@ -40,21 +43,68 @@ function renderCategories(cats) {
         }
         const actions=moneyCell(null,70);actions.append(moneyAction('編輯',()=>openEditCategoryModal(encodeURIComponent(JSON.stringify(category)))),moneyAction('刪除',()=>deleteCategory(category.name)));
         row.append(actions);(category.type==='income'?income:expense).append(row);
+        const mobile=FlowUI.node('div',null,'money-mobile-row money-category-row');
+        const info=FlowUI.node('div',null,'money-category-info');
+        info.append(FlowUI.node('strong',category.name),FlowUI.node('span',category.type==='income'?`收入 $ ${category.spent}`:`已用 $ ${category.spent} ／ 預算 $ ${category.budget}`));
+        if(category.type!=='income') info.append(FlowUI.node('span',{normal:'正常',warning:'預警',over:'超支'}[category.status]||'正常','status-badge '+(['warning','over'].includes(category.status)?category.status:'normal')));
+        const menu=FlowUI.node('details',null,'money-category-menu');
+        const trigger=FlowUI.node('summary','⋯');trigger.setAttribute('aria-label',`管理分類：${category.name}`);
+        menu.append(trigger,moneyAction('編輯',()=>openEditCategoryModal(encodeURIComponent(JSON.stringify(category)))),moneyAction('刪除',()=>deleteCategory(category.name)));
+        mobile.append(info,menu);(category.type==='income'?income:expense).append(mobile);
     }
     if(!expense.childElementCount)expense.append(FlowUI.node('p','無支出類別'));
     if(!income.childElementCount)income.append(FlowUI.node('p','無收入類別'));
 }
 function renderTransactions(txs) {
     const list=document.getElementById('transaction-list');list.replaceChildren();
-    if(!txs.length){list.append(FlowUI.node('p','無交易紀錄'));return;}
+    if(!txs.length){const empty=FlowUI.node('div',null,'money-empty');empty.append(FlowUI.node('p','尚無交易'),moneyAction('＋ 記下第一筆',openMoneyModal));list.append(empty);return;}
     for(const tx of txs){
         const row=FlowUI.node('div',null,'nt-row');const expense=tx.type==='expense';
         const type=moneyCell(null,80);type.append(FlowUI.node('span',expense?'支':'收','tag '+(expense?'expense':'income')));
         const actions=moneyCell(null,50);actions.append(moneyAction('刪除',()=>deleteTx(tx.id)));
         row.append(moneyCell(tx.date,120),type,moneyCell(tx.category,100),moneyCell(tx.item,null,'1.5'),moneyCell(`${expense?'-':'+'} $${tx.amount}`,120),moneyCell(tx.note,null,'1'),actions);
         list.append(row);
+        const mobile=FlowUI.node('details',null,'money-mobile-row money-transaction-row');
+        const summary=FlowUI.node('summary');
+        const heading=FlowUI.node('div',null,'money-transaction-heading');
+        heading.append(FlowUI.node('strong',tx.item),FlowUI.node('strong',`${expense?'−':'＋'} $ ${tx.amount}`,expense?'money-out':'money-in'));
+        summary.append(heading,FlowUI.node('span',`${tx.date} · ${expense?'支出':'收入'} · ${tx.category}`,'money-transaction-meta'));
+        mobile.append(summary,FlowUI.node('p',tx.note||'無備註'),moneyAction('刪除此筆',()=>deleteTx(tx.id)));
+        list.append(mobile);
     }
 }
+
+let addingCategoryType='expense';
+let categoryReturnFocus=null;
+function openAddCategoryModal(type) {
+    addingCategoryType=type;categoryReturnFocus=document.activeElement;
+    document.getElementById('add-category-name').value='';
+    document.getElementById('add-category-budget').value='';
+    document.getElementById('add-category-budget-group').hidden=type!=='expense';
+    document.getElementById('add-category-title').textContent=type==='expense'?'新增支出類別':'新增收入類別';
+    document.getElementById('add-category-modal').style.display='flex';
+    document.getElementById('add-category-name').focus();
+}
+function closeAddCategoryModal() {document.getElementById('add-category-modal').style.display='none';categoryReturnFocus?.focus();}
+async function submitAddCategory() {
+    const name=document.getElementById('add-category-name').value.trim();
+    const budget=document.getElementById('add-category-budget').value;
+    if(!name || (addingCategoryType==='expense' && (!budget || Number(budget)<0))) {FlowUI.toast('請填寫名稱與有效預算');return;}
+    const fd=new FormData();fd.append('name',name);fd.append('budget',addingCategoryType==='expense'?budget:0);fd.append('type',addingCategoryType);
+    await FlowUI.request('/api/money/category/add',{method:'POST',body:fd});
+    closeAddCategoryModal();await loadMoney();FlowUI.toast('已新增類別');
+}
+document.addEventListener('keydown',event=>{
+    const modal=document.getElementById('add-category-modal');
+    if(!modal || modal.style.display!=='flex')return;
+    if(event.key==='Escape')closeAddCategoryModal();
+    if(event.key==='Tab'){
+        const fields=[...modal.querySelectorAll('input,button')].filter(el=>el.getClientRects().length);
+        const first=fields[0],last=fields[fields.length-1];
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    }
+});
 
 // Category & Transaction CRUD
 async function addCategory(type) {
@@ -139,3 +189,4 @@ function guardedMoneyWrite(key, fn) {
 addCategory=guardedMoneyWrite('category',addCategory);
 submitTransaction=guardedMoneyWrite('transaction',submitTransaction);
 submitEditCategory=guardedMoneyWrite('edit-category',submitEditCategory);
+submitAddCategory=guardedMoneyWrite('add-category',submitAddCategory);
