@@ -28,6 +28,21 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                 page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
                 page.goto(base+'/api/auth/guest');page.wait_for_load_state('networkidle')
                 assert page.url==base+'/'
+                page.evaluate("openApp('money')")
+                expect(page.locator('#view-money')).to_be_visible()
+                for width in (320,390,430):
+                    page.set_viewport_size({'width':width,'height':844})
+                    summary=page.locator('.money-hero-section').bounding_box()
+                    assert summary['height'] < 150, summary
+                    cards=page.locator('#view-money .hero-card').all()
+                    assert len({round(card.bounding_box()['y']) for card in cards})==1
+                    page.locator('#disp-income').evaluate("el => el.textContent = '$ 123456789.99'")
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    page.get_by_role('button',name='＋ 記一筆',exact=True).click()
+                    expect(page.locator('#money-modal')).to_be_visible()
+                    page.locator('#money-modal').get_by_role('button',name='取消',exact=True).click()
+                    expect(page.locator('#money-modal')).not_to_be_visible()
+                page.evaluate("goHome()")
                 for width in (320,390,1440):
                     page.set_viewport_size({'width':width,'height':960})
                     trigger=page.get_by_role('button',name='開啟帳號選單',exact=True)
