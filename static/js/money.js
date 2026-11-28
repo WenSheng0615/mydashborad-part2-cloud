@@ -29,8 +29,7 @@ let currentTransactions = [];
 let currentCategories = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    const today=new Date();
-    document.getElementById('m-date').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+    chooseMoneyDate(moneyDateString(new Date()),false);
     const layout = matchMedia('(max-width: 768px)');
     const sync = () => {document.querySelectorAll('.money-categories').forEach(el => el.open = true);applyMoneyNavigation();};
     sync(); layout.addEventListener('change', sync);
@@ -148,14 +147,13 @@ async function addCategory(type) {
 }
 async function deleteCategory(name) { showConfirmModal('刪除類別', `確定刪除 "${name}"？`, async () => { const fd = new FormData(); fd.append('name', name); await FlowUI.request('/api/money/category/delete', { method: 'POST', body: fd }); loadMoney(); }); }
 function openMoneyModal() { updateCategoryOptions(); document.getElementById('money-modal').style.display = 'flex'; }
-function closeMoneyModal() { document.getElementById('money-modal').style.display = 'none'; }
+function closeMoneyModal() { closeMoneyPickers();document.getElementById('money-modal').style.display = 'none'; }
 function updateCategoryOptions() {
-    const type = document.getElementById('m-type').value;
-    const catSelect = document.getElementById('m-category');
-    catSelect.innerHTML = '';
-    const cats = currentCategories.filter(c => c.type === type);
-    if (cats.length > 0) cats.forEach(c => catSelect.add(new Option(c.name, c.name)));
-    else catSelect.add(new Option("未分類", "未分類"));
+    const input=document.getElementById('m-category');
+    const cats=currentCategories.filter(c=>c.type===document.getElementById('m-type').value);
+    if(!cats.some(c=>c.name===input.value))input.value=cats[0]?.name||'未分類';
+    document.getElementById('money-category-value').textContent=input.value;
+    renderMoneyCategoryChoices();
 }
 async function submitTransaction() {
     const fd = new FormData();
@@ -231,4 +229,61 @@ document.addEventListener('DOMContentLoaded',()=>{
     window.visualViewport?.addEventListener('resize',syncMoneyViewport);
     window.visualViewport?.addEventListener('scroll',syncMoneyViewport);
     window.addEventListener('resize',syncMoneyViewport);
+});
+
+let moneyCalendarMonth=null;
+function moneyDateString(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
+function setMoneyType(type){
+    document.getElementById('m-type').value=type;
+    document.querySelectorAll('[data-money-type]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.moneyType===type)));
+    document.getElementById('money-category-search').value='';closeMoneyPickers();updateCategoryOptions();
+}
+function closeMoneyPickers(){for(const kind of ['category','date']){document.getElementById(`money-${kind}-picker`).hidden=true;document.getElementById(`money-${kind}-trigger`).setAttribute('aria-expanded','false');}}
+function toggleMoneyPicker(kind){
+    const panel=document.getElementById(`money-${kind}-picker`),opening=panel.hidden;
+    closeMoneyPickers();if(!opening)return;
+    panel.hidden=false;document.getElementById(`money-${kind}-trigger`).setAttribute('aria-expanded','true');
+    if(kind==='date'){
+        const [y,m]=document.getElementById('m-date').value.split('-').map(Number);moneyCalendarMonth=new Date(y,m-1,1);renderMoneyCalendar();
+        panel.querySelector('[aria-pressed=true]')?.focus();
+    } else {document.getElementById('money-category-search').value='';renderMoneyCategoryChoices();}
+}
+function renderMoneyCategoryChoices(){
+    const list=document.getElementById('money-category-choices');list.replaceChildren();
+    const query=document.getElementById('money-category-search').value.trim().toLocaleLowerCase();
+    const cats=currentCategories.filter(c=>c.type===document.getElementById('m-type').value);
+    for(const name of ['未分類',...new Set(cats.map(c=>c.name))].filter(n=>n.toLocaleLowerCase().includes(query))){
+        const button=FlowUI.node('button',name);button.type='button';button.setAttribute('aria-pressed',String(name===document.getElementById('m-category').value));
+        button.onclick=()=>{document.getElementById('m-category').value=name;document.getElementById('money-category-value').textContent=name;closeMoneyPickers();document.getElementById('money-category-trigger').focus();};list.append(button);
+    }
+    if(!list.children.length)list.append(FlowUI.node('p','找不到符合的類別'));
+}
+function chooseMoneyDate(value,returnFocus=true){
+    document.getElementById('m-date').value=value;
+    const [y,m,d]=value.split('-');document.getElementById('money-date-value').textContent=`${y}年${Number(m)}月${Number(d)}日`;
+    closeMoneyPickers();if(returnFocus)document.getElementById('money-date-trigger').focus();
+}
+function moveMoneyMonth(offset){moneyCalendarMonth.setMonth(moneyCalendarMonth.getMonth()+offset);renderMoneyCalendar();}
+function renderMoneyCalendar(){
+    const year=moneyCalendarMonth.getFullYear(),month=moneyCalendarMonth.getMonth();
+    document.getElementById('money-calendar-month').textContent=`${year}年 ${month+1}月`;
+    const grid=document.getElementById('money-calendar-days');grid.replaceChildren();
+    for(let i=0;i<new Date(year,month,1).getDay();i++)grid.append(FlowUI.node('span'));
+    for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
+        const value=moneyDateString(new Date(year,month,day)),button=FlowUI.node('button',day);button.type='button';button.dataset.date=value;
+        button.setAttribute('aria-label',`${year}年${month+1}月${day}日`);button.setAttribute('aria-pressed',String(value===document.getElementById('m-date').value));
+        if(value===moneyDateString(new Date()))button.setAttribute('aria-current','date');button.onclick=()=>chooseMoneyDate(value);grid.append(button);
+    }
+}
+document.addEventListener('keydown',event=>{
+    if(!event.target.closest('#money-modal'))return;
+    if(event.key==='Escape'){
+        const open=['category','date'].find(k=>!document.getElementById(`money-${k}-picker`).hidden);
+        if(open){event.preventDefault();closeMoneyPickers();document.getElementById(`money-${open}-trigger`).focus();}else closeMoneyModal();
+    }
+    if(event.key==='Tab'){
+        const elements=[...document.querySelectorAll('#money-modal button,#money-modal input')].filter(el=>el.getClientRects().length&&!el.disabled);
+        if(event.shiftKey&&event.target===elements[0]){event.preventDefault();elements.at(-1).focus();}
+        else if(!event.shiftKey&&event.target===elements.at(-1)){event.preventDefault();elements[0].focus();}
+    }
 });

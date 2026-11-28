@@ -339,3 +339,23 @@
  #view-money .modal-box { width:100%!important;max-width:400px;max-height:100%;padding:20px;overflow-y:auto;overscroll-behavior:contain;scroll-padding:16px; }
  #view-money .modal-input { font-size:16px;line-height:1.4;padding:10px 12px; }
 }
+
+#view-money .money-type-switch { display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--input-bg); }
+#view-money .money-type-switch button { flex:1;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--text-sub);font:inherit; }
+#view-money .money-type-switch button[aria-pressed=true] { background:var(--card-bg);color:var(--accent);box-shadow:0 1px 5px #00000012; }
+#view-money .money-choice { width:100%;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border-color);border-radius:8px;background:var(--input-bg);color:var(--text-main);font:inherit;text-align:left; }
+#view-money .money-choice span:first-child { min-width:0;overflow-wrap:anywhere; }
+#view-money .money-picker { border:1px solid var(--border-color);border-radius:12px;padding:10px;background:var(--card-bg); }
+#view-money .money-picker[hidden] { display:none; }
+.money-picker-label { display:block;font-size:.8rem;color:var(--text-sub);margin-bottom:8px; }
+.money-category-choices { display:grid;max-height:180px;overflow-y:auto;margin-top:8px;gap:4px; }
+#view-money .money-category-choices button { min-height:44px;border:0;border-radius:8px;padding:8px 12px;text-align:left;background:transparent;color:var(--text-main);font:inherit;overflow-wrap:anywhere; }
+#view-money .money-category-choices button[aria-pressed=true] { background:var(--accent-dim);color:var(--accent); }
+.money-calendar-heading { display:flex;align-items:center;justify-content:space-between;gap:4px; }
+#view-money .money-calendar-heading button,.money-calendar-today { min-width:44px;min-height:44px;border:0;border-radius:8px;background:var(--input-bg);color:var(--accent);font:inherit; }
+.money-calendar-week,.money-calendar-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center; }
+.money-calendar-week { padding:10px 0;font-size:.75rem;color:var(--text-sub); }
+#view-money .money-calendar-days button { min-width:0;min-height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text-main);font:inherit; }
+#view-money .money-calendar-days button[aria-pressed=true] { background:var(--accent);color:var(--on-accent); }
+#view-money .money-calendar-days button[aria-current=date] { outline:1px solid var(--accent);outline-offset:-2px; }
+.money-calendar-today { width:100%;margin-top:8px; }
