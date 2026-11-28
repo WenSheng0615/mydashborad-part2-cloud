@@ -29,7 +29,8 @@ let currentTransactions = [];
 let currentCategories = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('m-date').valueAsDate = new Date();
+    const today=new Date();
+    document.getElementById('m-date').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
     const layout = matchMedia('(max-width: 768px)');
     const sync = () => {document.querySelectorAll('.money-categories').forEach(el => el.open = true);applyMoneyNavigation();};
     sync(); layout.addEventListener('change', sync);
@@ -217,3 +218,17 @@ addCategory=guardedMoneyWrite('category',addCategory);
 submitTransaction=guardedMoneyWrite('transaction',submitTransaction);
 submitEditCategory=guardedMoneyWrite('edit-category',submitEditCategory);
 submitAddCategory=guardedMoneyWrite('add-category',submitAddCategory);
+
+// The visual viewport shrinks when the iPhone keyboard opens; the layout viewport may not.
+function syncMoneyViewport() {
+    const viewport=window.visualViewport;
+    const root=document.getElementById('view-money');
+    root.style.setProperty('--money-viewport-height',`${viewport?.height||innerHeight}px`);
+    root.style.setProperty('--money-viewport-top',`${viewport?.offsetTop||0}px`);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+    syncMoneyViewport();
+    window.visualViewport?.addEventListener('resize',syncMoneyViewport);
+    window.visualViewport?.addEventListener('scroll',syncMoneyViewport);
+    window.addEventListener('resize',syncMoneyViewport);
+});

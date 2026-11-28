@@ -321,3 +321,21 @@
  #view-money .money-categories > summary { display:none; }
  #view-money .money-add-category { width:100%;margin-top:0; }
 }
+
+/* Keep native date controls inside their grid tracks, including iOS Safari. */
+#view-money .money-entry-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px; }
+#view-money .money-field { display:flex;flex-direction:column;gap:8px;min-width:0;margin:0 0 16px; }
+#view-money .money-entry-fields .money-field { margin:0; }
+#view-money .money-field[hidden] { display:none; }
+#view-money .money-field > span { font-size:.85rem;color:var(--text-sub);line-height:1.4; }
+#view-money .money-field-wide { grid-column:1/-1; }
+#view-money .modal-input { display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:44px; }
+#view-money input[type=date] { appearance:none;-webkit-appearance:none; }
+#view-money input[type=date]::-webkit-date-and-time-value { text-align:left;min-width:0; }
+#view-money .modal-box h3 { margin:0 0 20px;line-height:1.4; }
+#view-money .modal-box .btn-modal { min-height:44px;margin:0; }
+@media(max-width:768px) {
+ #view-money .modal-overlay { top:var(--money-viewport-top,0px);height:var(--money-viewport-height,100dvh);box-sizing:border-box;padding:12px 16px;overflow:hidden; }
+ #view-money .modal-box { width:100%!important;max-width:400px;max-height:100%;padding:20px;overflow-y:auto;overscroll-behavior:contain;scroll-padding:16px; }
+ #view-money .modal-input { font-size:16px;line-height:1.4;padding:10px 12px; }
+}
