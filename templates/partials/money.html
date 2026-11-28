@@ -26,7 +26,18 @@
             </div>
         </div>
 
-        <div class="section-block money-transactions">
+        <div class="money-navigation">
+            <div class="money-main-tabs" role="tablist" aria-label="記帳內容">
+                <button id="money-tab-transactions" role="tab" aria-selected="true" aria-controls="money-transactions-panel" onclick="selectMoneySection('transactions')">交易紀錄</button>
+                <button id="money-tab-categories" role="tab" aria-selected="false" aria-controls="money-categories-panel" tabindex="-1" onclick="selectMoneySection('categories')">分類管理</button>
+            </div>
+            <div class="money-category-tabs" role="tablist" aria-label="分類類型" hidden>
+                <button id="money-kind-expense" role="tab" aria-selected="true" aria-controls="money-expense-panel" onclick="selectMoneyKind('expense')">支出</button>
+                <button id="money-kind-income" role="tab" aria-selected="false" aria-controls="money-income-panel" tabindex="-1" onclick="selectMoneyKind('income')">收入</button>
+            </div>
+        </div>
+
+        <div id="money-transactions-panel" class="section-block money-transactions">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <div class="section-title" style="margin-bottom:0;">交易紀錄</div>
                 <div style="display:flex; gap:8px;">
@@ -53,7 +64,8 @@
                 <div id="transaction-list"></div>
             </div>
         </div>
-        <details class="section-block money-categories" data-kind="expense">
+        <div id="money-categories-panel">
+        <details id="money-expense-panel" class="section-block money-categories" data-kind="expense">
             <summary class="section-title">支出類別</summary>
             <button type="button" class="money-add-category" onclick="openAddCategoryModal('expense')">＋ 新增支出類別</button>
             <div class="notion-table">
@@ -78,7 +90,7 @@
             </div>
         </details>
 
-        <details class="section-block money-categories" data-kind="income">
+        <details id="money-income-panel" class="section-block money-categories" data-kind="income">
             <summary class="section-title">收入類別</summary>
             <button type="button" class="money-add-category" onclick="openAddCategoryModal('income')">＋ 新增收入類別</button>
             <div class="notion-table">
@@ -97,6 +109,7 @@
                 </div>
             </div>
         </details>
+        </div>
 
     </div>
 

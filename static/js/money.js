@@ -1,10 +1,37 @@
+let moneySection='transactions';
+let moneyKind='expense';
+function selectMoneySection(section) { moneySection=section;applyMoneyNavigation(); }
+function selectMoneyKind(kind) { moneyKind=kind;applyMoneyNavigation(); }
+function applyMoneyNavigation() {
+    const mobile=matchMedia('(max-width:768px)').matches;
+    document.getElementById('view-money').dataset.section=moneySection;
+    document.getElementById('view-money').dataset.kind=moneyKind;
+    document.querySelector('.money-category-tabs').hidden=moneySection!=='categories';
+    for(const [prefix,values,selected] of [['money-tab-',['transactions','categories'],moneySection],['money-kind-',['expense','income'],moneyKind]]){
+        for(const value of values){const button=document.getElementById(prefix+value);button.setAttribute('aria-selected',String(value===selected));button.tabIndex=value===selected?0:-1;}
+    }
+    for(const [id,label] of [['money-transactions-panel','money-tab-transactions'],['money-categories-panel','money-tab-categories'],['money-expense-panel','money-kind-expense'],['money-income-panel','money-kind-income']]){
+        const panel=document.getElementById(id);
+        if(mobile){panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',label);}
+        else {panel.removeAttribute('role');panel.removeAttribute('aria-labelledby');}
+    }
+}
+document.addEventListener('keydown',event=>{
+    if(!event.target.closest('.money-navigation [role=tablist]'))return;
+    const tabs=[...event.target.closest('[role=tablist]').querySelectorAll('[role=tab]')];
+    let index=tabs.indexOf(event.target);
+    if(event.key==='ArrowRight')index=(index+1)%tabs.length;
+    else if(event.key==='ArrowLeft')index=(index+tabs.length-1)%tabs.length;
+    else if(event.key==='Home')index=0;else if(event.key==='End')index=tabs.length-1;else return;
+    event.preventDefault();tabs[index].click();tabs[index].focus();
+});
 let currentTransactions = [];
 let currentCategories = [];
 
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('m-date').valueAsDate = new Date();
     const layout = matchMedia('(max-width: 768px)');
-    const sync = () => document.querySelectorAll('.money-categories').forEach(el => el.open = !layout.matches);
+    const sync = () => {document.querySelectorAll('.money-categories').forEach(el => el.open = true);applyMoneyNavigation();};
     sync(); layout.addEventListener('change', sync);
 });
 

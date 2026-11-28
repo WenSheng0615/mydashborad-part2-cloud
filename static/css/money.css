@@ -304,3 +304,20 @@
  #view-money .modal-box { max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box; }
  #view-money .modal-input { min-width:0;font-size:16px; }
 }
+
+.money-navigation { display:none; }
+@media(max-width:768px) {
+ #view-money .money-navigation { display:block;position:sticky;top:0;z-index:5;background:var(--bg-color);padding:8px 0 12px; }
+ .money-main-tabs,.money-category-tabs:not([hidden]) { display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--input-bg); }
+ .money-category-tabs:not([hidden]) { margin-top:10px; }
+ .money-navigation button { flex:1;min-width:0;min-height:44px;border:0;border-radius:8px;color:var(--text-sub);background:transparent;font:inherit; }
+ .money-navigation button[aria-selected=true] { background:var(--card-bg);color:var(--text-main);box-shadow:0 1px 4px #0000000d; }
+ #view-money[data-section=transactions] #money-categories-panel,
+ #view-money[data-section=categories] .money-transactions,
+ #view-money[data-kind=expense] .money-categories[data-kind=income],
+ #view-money[data-kind=income] .money-categories[data-kind=expense] { display:none; }
+ #view-money #money-categories-panel { order:2; }
+ #view-money .money-navigation { order:0; }
+ #view-money .money-categories > summary { display:none; }
+ #view-money .money-add-category { width:100%;margin-top:0; }
+}

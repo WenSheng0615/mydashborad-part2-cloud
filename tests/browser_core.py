@@ -44,10 +44,10 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                     expect(page.locator('#money-modal')).not_to_be_visible()
                     button=page.get_by_role('button',name='＋ 記一筆',exact=True).bounding_box()
                     assert button['width']>=104 and button['height']>=44
-                    assert page.locator('.money-transactions').bounding_box()['y'] < page.locator('.money-categories').first.bounding_box()['y']
+                    page.get_by_role('tab',name='分類管理',exact=True).click()
                     for kind in ('expense','income'):
                         group=page.locator(f'.money-categories[data-kind={kind}]')
-                        group.locator('summary').first.click()
+                        page.get_by_role('tab',name='支出' if kind=='expense' else '收入',exact=True).click()
                         assert group.evaluate('el=>el.scrollWidth<=el.clientWidth')
                         group.locator('.money-add-category').click()
                         page.locator('#add-category-name').fill('測試'+kind+str(width))
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                         page.locator('#add-category-modal').get_by_role('button',name='新增',exact=True).click()
                         expect(page.locator('#add-category-modal')).not_to_be_visible()
                         expect(group.locator('.money-category-info').last).to_contain_text('測試'+kind+str(width))
-                        group.locator('summary').first.click()
+                    page.get_by_role('tab',name='交易紀錄',exact=True).click()
                 page.request.post(base+'/api/money/add',form={'item':'長文字交易項目'*8,'amount':'123456789.99','date':'2026-11-27','type':'expense','category':'測試expense320','note':'測試備註'})
                 page.evaluate('loadMoney()')
                 for width in (320,390,430):
