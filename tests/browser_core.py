@@ -40,6 +40,28 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     page.get_by_role('button',name='＋ 記一筆',exact=True).click()
                     expect(page.locator('#money-modal')).to_be_visible()
+                    page.get_by_role('button',name='收入',exact=True).click()
+                    expect(page.locator('#m-type')).to_have_value('income')
+                    page.get_by_role('button',name='支出',exact=True).click()
+                    page.locator('#money-category-trigger').click()
+                    page.locator('#money-category-search').fill('不會存在的分類')
+                    expect(page.locator('#money-category-choices')).to_contain_text('找不到符合的類別')
+                    page.keyboard.press('Escape')
+                    page.locator('#money-date-trigger').click()
+                    page.get_by_role('button',name='上個月',exact=True).click()
+                    page.locator('#money-calendar-days button').first.click()
+                    assert page.locator('#m-date').input_value().endswith('-01')
+
+                    for field in page.locator('#money-modal input:not([type=hidden]),#money-modal .money-choice').all():
+                        if not field.is_visible():continue
+                        assert field.evaluate("el=>{const b=el.getBoundingClientRect(),p=el.closest('.modal-box').getBoundingClientRect();return b.left>=p.left&&b.right<=p.right+1}")
+                    if width==390:
+                        page.set_viewport_size({'width':390,'height':420})
+                        page.locator('#m-note').focus()
+                        page.locator('#money-modal').get_by_role('button',name='儲存',exact=True).scroll_into_view_if_needed()
+                        assert page.locator('#money-modal .modal-box').bounding_box()['height']<=420
+                        page.set_viewport_size({'width':390,'height':844})
+
                     page.locator('#money-modal').get_by_role('button',name='取消',exact=True).click()
                     expect(page.locator('#money-modal')).not_to_be_visible()
                     button=page.get_by_role('button',name='＋ 記一筆',exact=True).bounding_box()

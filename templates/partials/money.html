@@ -116,26 +116,26 @@
     <div id="add-category-modal" class="modal-overlay" style="display:none;">
         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="add-category-title" style="width:350px;text-align:left;">
             <h3 id="add-category-title">新增類別</h3>
-            <label for="add-category-name">名稱</label>
-            <input id="add-category-name" class="modal-input" maxlength="100">
-            <div id="add-category-budget-group"><label for="add-category-budget">預算</label><input id="add-category-budget" class="modal-input" type="number" min="0"></div>
+            <label class="money-field" for="add-category-name"><span>名稱</span><input id="add-category-name" class="modal-input" maxlength="100" autocomplete="off"></label>
+            <label class="money-field" id="add-category-budget-group" for="add-category-budget"><span>預算</span><input id="add-category-budget" class="modal-input" type="number" min="0" inputmode="decimal"></label>
             <div class="money-dialog-actions"><button class="btn-modal" onclick="closeAddCategoryModal()">取消</button><button class="btn-modal btn-confirm" onclick="submitAddCategory()">新增</button></div>
         </div>
     </div>
 
     <div id="money-modal" class="modal-overlay" style="display:none;">
-        <div class="modal-box" style="width:400px; text-align:left;">
-            <h3 style="margin-top:0; margin-bottom:20px; color:var(--text-main);">記一筆</h3>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
-                <select id="m-type" class="modal-input custom-select" onchange="updateCategoryOptions()">
-                    <option value="expense">💸 支出</option>
-                    <option value="income">💰 收入</option>
-                </select>
-                <input type="date" id="m-date" class="modal-input">
-                <select id="m-category" class="modal-input custom-select"></select>
-                <input type="number" id="m-amount" placeholder="金額" class="modal-input num-input">
-                <input type="text" id="m-item" placeholder="項目" class="modal-input" style="grid-column: span 2;">
-                <input type="text" id="m-note" placeholder="備註..." class="modal-input" style="grid-column: span 2;">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="money-entry-title" style="width:400px; text-align:left;">
+            <h3 id="money-entry-title">記一筆</h3>
+            <div class="money-entry-fields">
+                <div class="money-field money-field-wide"><span id="money-type-label">類型</span><input id="m-type" type="hidden" value="expense"><div class="money-type-switch" role="group" aria-labelledby="money-type-label"><button type="button" data-money-type="expense" aria-pressed="true" onclick="setMoneyType('expense')">支出</button><button type="button" data-money-type="income" aria-pressed="false" onclick="setMoneyType('income')">收入</button></div></div>
+                <div class="money-field money-field-wide"><span id="money-category-label">類別</span><input id="m-category" type="hidden"><button type="button" id="money-category-trigger" class="money-choice" aria-labelledby="money-category-label money-category-value" aria-expanded="false" aria-controls="money-category-picker" onclick="toggleMoneyPicker('category')"><span id="money-category-value">未分類</span><span aria-hidden="true">⌄</span></button>
+                    <div id="money-category-picker" class="money-picker" role="dialog" aria-modal="true" aria-label="選擇類別" hidden><div class="money-picker-heading"><strong>選擇類別</strong><button type="button" aria-label="關閉類別選單" onclick="dismissMoneyPicker()">×</button></div><label for="money-category-search" class="money-picker-label">搜尋類別</label><input id="money-category-search" class="modal-input" type="search" placeholder="輸入類別名稱" autocomplete="off" oninput="renderMoneyCategoryChoices()"><div id="money-category-choices" class="money-category-choices"></div></div>
+                </div>
+                <div class="money-field money-field-wide"><span id="money-date-label">日期</span><input type="hidden" id="m-date"><button type="button" id="money-date-trigger" class="money-choice" aria-labelledby="money-date-label money-date-value" aria-expanded="false" aria-controls="money-date-picker" onclick="toggleMoneyPicker('date')"><span id="money-date-value"></span><span aria-hidden="true">▦</span></button>
+                    <div id="money-date-picker" class="money-picker" role="dialog" aria-modal="true" aria-label="選擇日期" hidden><div class="money-picker-heading"><strong>選擇日期</strong><button type="button" aria-label="關閉日期月曆" onclick="dismissMoneyPicker()">×</button></div><div class="money-calendar-heading"><button type="button" aria-label="上個月" onclick="moveMoneyMonth(-1)">‹</button><strong id="money-calendar-month" aria-live="polite"></strong><button type="button" aria-label="下個月" onclick="moveMoneyMonth(1)">›</button></div><div class="money-calendar-week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div id="money-calendar-days" class="money-calendar-days" role="group" aria-label="選擇日期"></div><button type="button" class="money-calendar-today" onclick="chooseMoneyDate(moneyDateString(new Date()))">回到今天</button></div>
+                </div>
+                <label class="money-field money-field-wide"><span>金額</span><input type="number" id="m-amount" inputmode="decimal" placeholder="0" class="modal-input num-input"></label>
+                <label class="money-field money-field-wide"><span>項目</span><input type="text" id="m-item" placeholder="例如：午餐" class="modal-input" autocomplete="off"></label>
+                <label class="money-field money-field-wide"><span>備註（選填）</span><input type="text" id="m-note" class="modal-input" autocomplete="off"></label>
             </div>
             <div style="display:flex; gap:10px; margin-top:20px; justify-content:flex-end;">
                 <button class="btn-modal btn-cancel" onclick="closeMoneyModal()">取消</button>
