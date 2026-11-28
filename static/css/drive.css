@@ -453,3 +453,59 @@ select.custom-select {
 .file-container-wrapper::-webkit-scrollbar-thumb:hover {
     background: var(--text-sub);
 }
+/* Compact Drive controls; all new rules are scoped to this app. */
+.drive-sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+#view-drive .drive-main { min-width:0;min-height:0; }
+#view-drive .drive-toolbar { display:flex;flex-wrap:wrap;padding:12px;gap:10px; }
+#view-drive .search-wrapper { flex:1 1 240px;max-width:none;margin:0;min-width:0; }
+#view-drive .search-wrapper input { box-sizing:border-box;min-width:0;min-height:44px;font-size:16px;padding:10px 48px 10px 14px;border-radius:10px; }
+#view-drive .search-wrapper button { position:absolute;right:0;top:0;bottom:0;width:44px;border:0;background:transparent;color:var(--accent);font-size:24px;cursor:pointer; }
+.drive-controls { display:flex;align-items:center;gap:6px;min-width:0; }
+#view-drive .drive-controls .btn-tool { width:44px;height:44px;flex:none; }
+.drive-view-buttons { display:flex;gap:4px;margin-left:auto; }
+.drive-menu { position:relative; }
+.drive-menu > summary { list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border-radius:8px;background:var(--input-bg);font-size:.85rem;white-space:nowrap; }
+.drive-menu > summary::-webkit-details-marker { display:none; }
+.drive-menu-panel { position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:150px;background:var(--card-bg);padding:6px;border:1px solid var(--border-color);border-radius:12px;box-shadow:0 8px 24px #0002; }
+.drive-more .drive-menu-panel { left:auto;right:0; }
+.drive-menu-panel button { display:block;width:100%;min-height:44px;padding:8px 12px;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--text-main);font:inherit;white-space:nowrap;cursor:pointer; }
+.drive-menu-panel button:hover { background:var(--input-bg); }
+.drive-location { display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:32px;margin-bottom:8px;padding:0 4px;color:var(--text-sub);font-size:.85rem; }
+#current-path { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#data-source { flex:none;font-size:.75rem; }
+.file-meta { display:none; }
+.file-more { flex:none;min-width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--text-sub);font-size:22px;cursor:pointer; }
+.grid-files .file-more { position:absolute;top:4px;right:4px; }
+.list-files .file-info { min-width:0;flex-direction:column;align-items:stretch;justify-content:center;gap:4px; }
+.list-files .file-name { min-width:0; }
+.list-files .file-meta { display:block;color:var(--text-sub);font-size:.75rem; }
+.drive-preview-close { display:none; }
+@media(max-width:768px) {
+ #view-drive .drive-toolbar { flex-direction:column;align-items:stretch;padding:0;gap:10px;border:0;background:transparent;margin-bottom:10px; }
+ #view-drive .search-wrapper { flex:none;width:100%;order:0; }
+ #view-drive .drive-controls { order:1;width:100%;gap:4px; }
+ #view-drive .drive-menu > summary { padding:0 8px;font-size:.78rem; }
+ #view-drive .drive-more > summary { width:36px;padding:0;font-size:24px; }
+ #view-drive .drive-controls .btn-tool { width:36px;min-height:44px;font-size:20px; }
+ #view-drive .drive-view-buttons { gap:2px; }
+ #view-drive .file-container-wrapper { padding-right:0; }
+ #view-drive .list-files { gap:0;border:1px solid var(--border-color);border-radius:12px;overflow:hidden;background:var(--card-bg); }
+ #view-drive .list-files .file-card { box-sizing:border-box;min-height:68px;padding:8px 10px;gap:8px;border:0;border-bottom:1px solid var(--border-color);border-radius:0;min-width:0; }
+ #view-drive .list-files .file-card:last-child { border-bottom:0; }
+ #view-drive .list-files .file-icon-area { width:32px;height:32px;margin:0; }
+ #view-drive .list-files .file-icon { width:28px;height:28px; }
+ #view-drive .list-files .file-name { font-size:.9rem; }
+ #view-drive .grid-files { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+ #view-drive .grid-files .file-card { min-height:116px;box-sizing:border-box; }
+ #view-drive .grid-files .file-icon-area { padding:12px 0 6px;flex:none;height:48px; }
+ #view-drive .grid-files .file-icon { width:36px;height:36px;filter:none; }
+ #view-drive .grid-files .file-info { box-sizing:border-box;min-height:48px;padding:6px 10px;border-top:0; }
+ #view-drive .grid-files .file-name { font-size:.82rem; }
+ #view-drive .grid-files .file-card:hover { transform:none; }
+ #view-drive .drive-sidebar { display:none; }
+ #view-drive .drive-sidebar.is-open { display:flex;position:fixed;inset:12px 12px calc(88px + env(safe-area-inset-bottom));width:auto;z-index:150;box-sizing:border-box;box-shadow:0 0 0 100vmax #10202d77; }
+ #view-drive .drive-preview-close { display:block;min-height:44px;align-self:flex-end;background:var(--input-bg);color:var(--text-main);border:0;border-radius:8px;padding:8px 12px;margin-bottom:12px; }
+ #view-drive .preview-image-box { height:140px;flex:none; }
+ #view-drive .preview-header { font-size:1rem;margin-bottom:12px; }
+ #view-drive .btn-preview-action { width:100%;margin-top:8px;min-height:44px; }
+}

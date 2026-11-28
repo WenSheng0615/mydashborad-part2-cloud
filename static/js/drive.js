@@ -1,5 +1,8 @@
 let currentFolderId = 'root';
-let layoutMode = 'grid';
+let layoutMode = matchMedia('(max-width:768px)').matches ? 'list' : 'grid';
+let driveSort='name';
+const driveFolderNames=new Map([['root','我的雲端硬碟']]);
+document.addEventListener('DOMContentLoaded',()=>switchLayout(layoutMode));
 let currentFilesData = [];
 let folderStack = [];
 let currentSelectedFileId = null;
@@ -27,6 +30,8 @@ function switchLayout(mode) {
     document.getElementById('btn-grid').classList.toggle('active', mode === 'grid');
     document.getElementById('btn-list').classList.toggle('active', mode === 'list');
     c.className = mode === 'grid' ? 'grid-files' : 'list-files';
+    document.getElementById('btn-grid').setAttribute('aria-pressed',String(mode==='grid'));
+    document.getElementById('btn-list').setAttribute('aria-pressed',String(mode==='list'));
     renderFiles(currentFilesData);
 }
 
@@ -48,7 +53,7 @@ async function loadFiles(fid = 'root', q = '', type = '') {
     // 更新路徑顯示
     const pathEl = document.getElementById('current-path');
     if (pathEl) {
-        pathEl.textContent = fid === 'root' ? 'Root' : fid;
+        pathEl.textContent = [...folderStack.map(id=>driveFolderNames.get(id)||'資料夾'),driveFolderNames.get(fid)||'資料夾'].join(' / ');
         pathEl.style.cursor = "pointer";
         pathEl.onclick = () => {
             navigator.clipboard.writeText(fid);
@@ -66,6 +71,8 @@ async function loadFiles(fid = 'root', q = '', type = '') {
         }
 
         currentFilesData = data.files || [];
+        document.getElementById('data-source').textContent=`${currentFilesData.length} 個項目`;
+        currentSelectedFileId=null;currentSelectedFileName='';closeDrivePreview();
         if (!currentFilesData.length) {
             c.innerHTML = `<div style="text-align:center; padding:50px; color:#666;"><p>此資料夾為空</p></div>`;
             return;
@@ -77,15 +84,20 @@ async function loadFiles(fid = 'root', q = '', type = '') {
 function renderFiles(files) {
     const container = document.getElementById('file-container');
     container.replaceChildren();
-    files.forEach((file, index) => {
+    const ordered=[...files].sort((a,b)=>{const folderDiff=Number(b.mimeType.includes('folder'))-Number(a.mimeType.includes('folder'));return folderDiff || (driveSort==='modified' ? (Date.parse(b.modifiedTime)||0)-(Date.parse(a.modifiedTime)||0) : a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));});
+    ordered.forEach(file => {
+        const index=files.indexOf(file);
         const card = FlowUI.node('div', null, 'file-card'); card.id = `file-${index}`;
-        card.onclick = event => selectFile(index, event); card.ondblclick = () => dblClick(index);
+        const open=()=>{if(matchMedia('(max-width:768px)').matches&&file.mimeType.includes('folder'))dblClick(index);else selectFile(index);};
+        card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',`${file.mimeType.includes('folder')?'開啟資料夾':'預覽檔案'}：${file.name}`);card.onclick=open;card.onkeydown=event=>{if(event.target!==card)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}};card.ondblclick=()=>dblClick(index);
         const iconBox = FlowUI.node('div', null, 'file-icon-area');
         const icon = FlowUI.node('img', null, 'file-icon'); icon.src = getIconUrl(file.mimeType, file.name); icon.alt = '';
         iconBox.append(icon);
         const info = FlowUI.node('div', null, 'file-info');
-        const name = FlowUI.node('div', file.name, 'file-name'); name.title = file.name; info.append(name);
-        card.append(iconBox, info); container.append(card);
+        const name = FlowUI.node('div', file.name, 'file-name'); name.title = file.name;
+        const meta=FlowUI.node('span',file.mimeType.includes('folder')?'資料夾':`修改：${file.modifiedTime?new Date(file.modifiedTime).toLocaleDateString():'—'}`,'file-meta');info.append(name,meta);
+        const more=FlowUI.node('button','⋯','file-more');more.type='button';more.setAttribute('aria-label',`檔案操作：${file.name}`);more.onclick=event=>{event.stopPropagation();selectFile(index);};more.ondblclick=event=>event.stopPropagation();
+        card.append(iconBox, info,more); container.append(card);
     });
 }
 
@@ -109,11 +121,14 @@ function selectFile(index, event) {
     content.append(box, FlowUI.node('div', file.name, 'preview-header'),
         FlowUI.node('div', `修改：${new Date(file.modifiedTime).toLocaleDateString()}`, 'preview-details'), buttons);
     document.getElementById('preview-area').replaceChildren(content);
+    const move=FlowUI.node('button','移動檔案','btn-preview-action btn-secondary');move.onclick=()=>{closeDrivePreview();prepareMoveFile();};buttons.append(move);
+    if(file.mimeType.includes('folder')){open.disabled=false;open.onclick=()=>{closeDrivePreview();dblClick(index);};}
+    if(matchMedia('(max-width:768px)').matches){document.getElementById('drive-file-preview').classList.add('is-open');document.querySelector('.drive-preview-close').focus();}
 }
 
 function dblClick(idx) {
     const f = currentFilesData[idx];
-    if (f.mimeType.includes('folder')) { folderStack.push(currentFolderId); loadFiles(f.id); }
+    if (f.mimeType.includes('folder')) { driveFolderNames.set(f.id,f.name);folderStack.push(currentFolderId); loadFiles(f.id); }
     else { const url = FlowUI.url(f.webViewLink); if (url) window.open(url, '_blank', 'noopener,noreferrer'); }
 }
 
@@ -199,3 +214,21 @@ function getIconUrl(mime, name) {
     const map = { 'pdf': 'file_type_pdf.svg', 'doc': 'file_type_word.svg', 'docx': 'file_type_word.svg', 'xls': 'file_type_excel.svg', 'xlsx': 'file_type_excel.svg', 'ppt': 'file_type_powerpoint.svg', 'txt': 'file_type_text.svg', 'zip': 'file_type_zip.svg', 'jpg': 'file_type_image.svg', 'png': 'file_type_image.svg', 'mp3': 'file_type_audio.svg', 'mp4': 'file_type_video.svg', 'py': 'file_type_python.svg', 'js': 'file_type_js.svg', 'html': 'file_type_html.svg', 'css': 'file_type_css.svg' };
     return map[ext] ? `${base}${map[ext]}` : `${base}default_file.svg`;
 }
+
+function closeDrivePreview(){
+ const panel=document.getElementById('drive-file-preview');panel.classList.remove('is-open');
+ if(matchMedia('(max-width:768px)').matches&&panel.contains(document.activeElement))document.querySelector('.file-card.selected .file-more')?.focus();
+}
+function closeDriveMenus(){document.querySelectorAll('#view-drive .drive-menu').forEach(menu=>menu.open=false);}
+function setDriveFilter(value,label){document.getElementById('filter-type').value=value;document.getElementById('drive-filter-label').textContent=label+' ⌄';closeDriveMenus();applyFilters();}
+function setDriveSort(value){driveSort=value;closeDriveMenus();renderFiles(currentFilesData);}
+document.addEventListener('click',event=>{if(!event.target.closest('#view-drive .drive-menu'))closeDriveMenus();});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){closeDriveMenus();closeDrivePreview();}
+ const panel=document.getElementById('drive-file-preview');
+ if(event.key==='Tab'&&panel.classList.contains('is-open')&&matchMedia('(max-width:768px)').matches){
+  const buttons=[...panel.querySelectorAll('button')].filter(el=>!el.disabled&&el.getClientRects().length);
+  if(event.shiftKey&&event.target===buttons[0]){event.preventDefault();buttons.at(-1).focus();}
+  else if(!event.shiftKey&&event.target===buttons.at(-1)){event.preventDefault();buttons[0].focus();}
+ }
+});

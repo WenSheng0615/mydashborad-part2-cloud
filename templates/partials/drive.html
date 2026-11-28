@@ -7,50 +7,30 @@
     <div class="drive-layout">
         <div class="drive-main">
             <div class="drive-toolbar">
-                <div class="toolbar-left">
-                    <button class="btn-tool" id="btn-back" onclick="goUpFolder()" disabled title="上一層"><i
-                            class="fa-solid fa-arrow-left"></i></button>
-                    <div style="width:1px; height:24px; background:#444; margin:0 5px;"></div>
-                    <select class="custom-select" id="filter-type" onchange="applyFilters()">
-                        <option value="">所有類型</option>
-                        <option value="folder">資料夾</option>
-                        <option value="image">圖片</option>
-                        <option value="pdf">PDF</option>
-                    </select>
-                </div>
-                <div class="search-wrapper" style="margin:0 20px;">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="drive-search" placeholder="搜尋檔案..."
-                        onkeyup="if(event.key==='Enter') applyFilters()">
-                </div>
-                <div class="toolbar-right" style="display:flex; gap:10px;">
-                    <button class="btn-tool" id="btn-move-file" onclick="prepareMoveFile()" title="移動檔案">
-                        <i class="fa-solid fa-file-export"></i>
-                    </button>
-                    <div style="width:1px; height:24px; background:#444; margin:0 5px;"></div>
-                    <button class="btn-tool active" id="btn-grid" onclick="switchLayout('grid')"><i
-                            class="fa-solid fa-border-all"></i></button>
-                    <button class="btn-tool" id="btn-list" onclick="switchLayout('list')"><i
-                            class="fa-solid fa-list"></i></button>
-                    <div style="width:1px; height:24px; background:#444; margin:0 5px;"></div>
-                    <input type="file" id="file-upload" style="display:none" onchange="uploadFile()">
-                    <button class="btn-tool" onclick="document.getElementById('file-upload').click()"><i
-                            class="fa-solid fa-cloud-arrow-up"></i></button>
-                    <button class="btn-tool" onclick="applyFilters()"><i class="fa-solid fa-rotate"></i></button>
+                <form class="search-wrapper" onsubmit="event.preventDefault();applyFilters()" role="search">
+                    <label class="drive-sr-only" for="drive-search">搜尋檔案</label>
+                    <input type="search" id="drive-search" placeholder="搜尋此資料夾…" enterkeyhint="search">
+                    <button type="submit" aria-label="搜尋檔案">⌕</button>
+                </form>
+                <div class="drive-controls">
+                    <button type="button" class="btn-tool" id="btn-back" onclick="goUpFolder()" disabled aria-label="上一層">←</button>
+                    <input type="hidden" id="filter-type" value="">
+                    <details class="drive-menu" id="drive-filter-menu"><summary id="drive-filter-label">所有類型 ⌄</summary><div class="drive-menu-panel"><button type="button" onclick="setDriveFilter('','所有類型')">所有類型</button><button type="button" onclick="setDriveFilter('folder','資料夾')">資料夾</button><button type="button" onclick="setDriveFilter('image','圖片')">圖片</button><button type="button" onclick="setDriveFilter('pdf','PDF')">PDF</button></div></details>
+                    <details class="drive-menu" id="drive-sort-menu"><summary>排序 ⌄</summary><div class="drive-menu-panel"><button type="button" onclick="setDriveSort('name')">名稱排序</button><button type="button" onclick="setDriveSort('modified')">最近修改</button></div></details>
+                    <div class="drive-view-buttons" role="group" aria-label="檢視方式"><button type="button" class="btn-tool" id="btn-grid" onclick="switchLayout('grid')" aria-label="網格檢視" aria-pressed="false">▦</button><button type="button" class="btn-tool" id="btn-list" onclick="switchLayout('list')" aria-label="列表檢視" aria-pressed="true">☷</button></div>
+                    <details class="drive-menu drive-more" id="drive-more-menu"><summary aria-label="更多檔案操作">⋯</summary><div class="drive-menu-panel"><button type="button" onclick="closeDriveMenus();document.getElementById('file-upload').click()">上傳檔案</button><button type="button" onclick="closeDriveMenus();applyFilters()">重新整理</button><button type="button" id="btn-move-file" onclick="closeDriveMenus();prepareMoveFile()">移動所選檔案</button></div></details>
+                    <input type="file" id="file-upload" hidden onchange="uploadFile()">
                 </div>
             </div>
-
-            <div style="margin-bottom:10px; color:#888; display:flex; padding:0 5px;">
-                <span id="current-path"><i class="fa-solid fa-folder-tree"></i> Root</span>
-                <span id="data-source" style="margin-left:auto; opacity:0.7;">...</span>
-            </div>
+            <div class="drive-location"><span id="current-path">我的雲端硬碟</span><span id="data-source" aria-live="polite"></span></div>
 
             <div class="file-container-wrapper" onclick="handleContainerClick(event)">
                 <div id="file-container" class="grid-files"></div>
             </div>
         </div>
 
-        <div class="drive-sidebar">
+        <div class="drive-sidebar" id="drive-file-preview" aria-label="檔案詳細資料">
+                <button type="button" class="drive-preview-close" onclick="closeDrivePreview()">關閉預覽 ×</button>
                 <div id="preview-area">
                     <div class="preview-placeholder">
                         <i class="fa-regular fa-file" style="font-size:4rem; opacity:0.3; margin-bottom:15px;"></i>

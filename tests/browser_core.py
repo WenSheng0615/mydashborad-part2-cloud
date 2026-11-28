@@ -89,6 +89,27 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                     entry.locator('summary').click()
                 page.set_viewport_size({'width':1440,'height':960})
                 expect(page.locator('#transaction-list .nt-row').first).to_be_visible()
+                # Drive visual QA uses mocked reads; no Google credentials or writes.
+                drive_files=[{'id':'folder-test','name':'測試資料夾','mimeType':'application/vnd.google-apps.folder','modifiedTime':'2026-11-28T00:00:00Z'},{'id':'pdf-test','name':'很長的專題文件名稱'*8+'.pdf','mimeType':'application/pdf','modifiedTime':'2026-11-27T00:00:00Z'}]
+                page.route('**/api/drive/files?*',lambda route:route.fulfill(json={'files':drive_files}))
+                page.set_viewport_size({'width':390,'height':844})
+                page.evaluate("isGuest=false;openApp('drive');switchLayout('list')")
+                expect(page.locator('#file-container .file-card')).to_have_count(2)
+                for width in (320,390,430):
+                    page.set_viewport_size({'width':width,'height':844})
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    assert page.locator('.drive-toolbar').bounding_box()['height']<140
+                page.get_by_role('button',name='開啟資料夾：測試資料夾',exact=True).click()
+                expect(page.locator('#current-path')).to_have_text('我的雲端硬碟 / 測試資料夾')
+                page.get_by_role('button',name='上一層',exact=True).click()
+                expect(page.locator('#current-path')).to_have_text('我的雲端硬碟')
+                page.get_by_role('button',name='檔案操作：測試資料夾',exact=True).click()
+                expect(page.locator('.drive-sidebar')).to_be_visible()
+                page.keyboard.press('Escape');expect(page.locator('.drive-sidebar')).not_to_be_visible()
+                page.get_by_role('button',name='網格檢視',exact=True).click()
+                assert page.locator('#file-container .file-card').first.bounding_box()['height']<150
+                page.unroute('**/api/drive/files?*')
+                page.evaluate('isGuest=true')
                 page.evaluate("goHome()")
                 for width in (320,390,1440):
                     page.set_viewport_size({'width':width,'height':960})
