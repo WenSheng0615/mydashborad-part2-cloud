@@ -262,8 +262,62 @@
     #view-money .section-block { margin-bottom: 24px; }
     #view-money .section-title { font-size: 1rem; margin-bottom: 10px; }
     #view-money .notion-table { overflow-x: auto; }
-    #view-money .nt-row { min-width: 560px; }
+    #view-money .nt-row { display: none; }
     #view-money .nt-cell:nth-child(4),
     #view-money .nt-cell:nth-child(5) { display: flex; }
     #view-money .notion-table p { margin: 0; padding: 14px 12px; color: var(--text-sub); }
+}
+
+.money-mobile-row,.money-add-category { display:none; }
+.money-categories > summary { cursor:pointer; }
+.money-dialog-actions { display:flex;justify-content:flex-end;gap:10px;margin-top:20px; }
+@media (min-width:769px) { .money-categories > summary { pointer-events:none;list-style:none; } }
+@media (max-width:768px) {
+ #view-money .money-container { display:flex;flex-direction:column; }
+ #view-money .money-mobile-toolbar button { width:auto;flex:none;white-space:nowrap;min-width:104px;height:44px; }
+ #view-money .money-transactions { order:1; }
+ #view-money .money-categories { order:2; }
+ #view-money .money-hero-section { margin-bottom:20px; }
+ #view-money .notion-table { overflow:visible;background:var(--card-bg); }
+ #view-money .nt-header,#view-money .input-row { display:none; }
+ #view-money .money-mobile-row { display:block;min-width:0;padding:14px;border-bottom:1px solid var(--border-color); }
+ #view-money .money-mobile-row:last-child { border-bottom:0; }
+ #view-money .money-category-row { display:flex;gap:10px;align-items:flex-start;justify-content:space-between; }
+ .money-category-info { min-width:0;display:grid;gap:6px;font-size:.85rem;overflow-wrap:anywhere; }
+ .money-category-info .status-badge { justify-self:start; }
+ .money-category-menu { flex:none;text-align:right; }
+ .money-category-menu summary { cursor:pointer;list-style:none;min-width:44px;min-height:44px;display:grid;place-items:center; }
+ #view-money .money-category-menu button { display:block;min-height:44px; }
+ #view-money .money-add-category { display:block;min-height:44px;margin:8px 0 12px;padding:8px 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);color:var(--accent); }
+ .money-transaction-row summary { cursor:pointer;list-style:none; }
+ .money-transaction-heading { display:flex;align-items:baseline;justify-content:space-between;gap:14px; }
+ .money-transaction-heading strong { min-width:0;overflow-wrap:anywhere; }
+ .money-transaction-heading strong:last-child { flex-shrink:0;max-width:55%;text-align:right; }
+ .money-transaction-meta { display:block;color:var(--text-sub);font-size:.8rem;margin-top:6px;overflow-wrap:anywhere; }
+ .money-out { color:var(--text-main); }.money-in { color:var(--accent); }
+ #view-money .money-transaction-row p { overflow-wrap:anywhere;padding:12px 0; }
+ #view-money .money-transaction-row button { min-height:44px; }
+ .money-empty { padding:12px;text-align:center; }
+ #view-money .money-empty button { min-height:44px; }
+ #view-money .money-transactions > div:first-child > div:last-child { gap:4px!important; }
+ #view-money .money-transactions .btn-tool { width:44px;height:44px;flex:none; }
+ #view-money .modal-box { max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box; }
+ #view-money .modal-input { min-width:0;font-size:16px; }
+}
+
+.money-navigation { display:none; }
+@media(max-width:768px) {
+ #view-money .money-navigation { display:block;position:sticky;top:0;z-index:5;background:var(--bg-color);padding:8px 0 12px; }
+ .money-main-tabs,.money-category-tabs:not([hidden]) { display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--input-bg); }
+ .money-category-tabs:not([hidden]) { margin-top:10px; }
+ .money-navigation button { flex:1;min-width:0;min-height:44px;border:0;border-radius:8px;color:var(--text-sub);background:transparent;font:inherit; }
+ .money-navigation button[aria-selected=true] { background:var(--card-bg);color:var(--text-main);box-shadow:0 1px 4px #0000000d; }
+ #view-money[data-section=transactions] #money-categories-panel,
+ #view-money[data-section=categories] .money-transactions,
+ #view-money[data-kind=expense] .money-categories[data-kind=income],
+ #view-money[data-kind=income] .money-categories[data-kind=expense] { display:none; }
+ #view-money #money-categories-panel { order:2; }
+ #view-money .money-navigation { order:0; }
+ #view-money .money-categories > summary { display:none; }
+ #view-money .money-add-category { width:100%;margin-top:0; }
 }
