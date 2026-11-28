@@ -359,3 +359,15 @@
 #view-money .money-calendar-days button[aria-pressed=true] { background:var(--accent);color:var(--on-accent); }
 #view-money .money-calendar-days button[aria-current=date] { outline:1px solid var(--accent);outline-offset:-2px; }
 .money-calendar-today { width:100%;margin-top:8px; }
+
+/* Selection panels float above the entry form and never participate in its grid. */
+#view-money .money-picker {
+ position:fixed;z-index:1002;left:50%;top:50%;
+ transform:translate(-50%,-50%);width:calc(100vw - 48px);max-width:360px;
+ max-height:calc(var(--money-viewport-height,100dvh) - 32px);box-sizing:border-box;overflow-y:auto;
+ padding:16px;box-shadow:0 16px 48px #0004;overscroll-behavior:contain;
+}
+#view-money .money-picker-backdrop { position:fixed;z-index:1001;inset:0;background:#10202d66; }
+.money-picker-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px; }
+#view-money .money-picker-heading button { width:44px;min-height:44px;border:0;border-radius:8px;background:var(--input-bg);color:var(--text-main);font-size:24px; }
+#view-money .money-category-choices { max-height:min(280px,40dvh); }

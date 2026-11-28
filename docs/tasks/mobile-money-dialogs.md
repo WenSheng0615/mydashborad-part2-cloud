@@ -20,3 +20,11 @@
 - Chromium 與 WebKit：320/390/430px 選擇類型與類別、搜尋空結果、跨月日期／回今天檢查通過；已目視 WebKit 月曆截圖。iPhone 原生鍵盤與實機操作仍待使用者驗收。
 - 新測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/money-mobile-v5.html 。依然使用記憶體示範資料，未部署正式帳務頁。
 - 驗收重點：自訂選單外觀、類別搜尋、月曆跨月與捲動後的儲存操作。尚未合併／正式發佈。
+
+## 浮動面板修正（v6）
+
+- 使用者明確要求選單開啟時不要把下方表單資訊擠下去。
+- 類別與日期面板改 fixed 浮層，加入遮罩、關閉按鈕與外側點擊關閉；Tab 焦點限制在已開啟的選擇面板，關閉後回到觸發按鈕。
+- Chromium 與 WebKit：320/390/430px 比對開啟前後金額欄 y 座標，位移小於 1px；面板寬度不超出可視範圍；Escape 關閉通過。已目視 WebKit 畫面。
+- 測試入口更新：https://homecloud.tailea7aa9.ts.net/static/previews/money-mobile-v6.html 。示範資料，未更新正式頁。
+- 狀態仍待使用者驗收，未合併或正式部署。

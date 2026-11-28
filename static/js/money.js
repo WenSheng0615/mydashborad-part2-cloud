@@ -238,15 +238,17 @@ function setMoneyType(type){
     document.querySelectorAll('[data-money-type]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.moneyType===type)));
     document.getElementById('money-category-search').value='';closeMoneyPickers();updateCategoryOptions();
 }
-function closeMoneyPickers(){for(const kind of ['category','date']){document.getElementById(`money-${kind}-picker`).hidden=true;document.getElementById(`money-${kind}-trigger`).setAttribute('aria-expanded','false');}}
+function dismissMoneyPicker(){const kind=['category','date'].find(k=>!document.getElementById(`money-${k}-picker`).hidden);closeMoneyPickers();if(kind)document.getElementById(`money-${kind}-trigger`).focus({preventScroll:true});}
+function closeMoneyPickers(){document.getElementById('money-picker-backdrop')?.remove();for(const kind of ['category','date']){document.getElementById(`money-${kind}-picker`).hidden=true;document.getElementById(`money-${kind}-trigger`).setAttribute('aria-expanded','false');}}
 function toggleMoneyPicker(kind){
     const panel=document.getElementById(`money-${kind}-picker`),opening=panel.hidden;
     closeMoneyPickers();if(!opening)return;
+    const backdrop=FlowUI.node('div',null,'money-picker-backdrop');backdrop.id='money-picker-backdrop';backdrop.setAttribute('aria-hidden','true');backdrop.onclick=dismissMoneyPicker;document.getElementById('money-modal').append(backdrop);
     panel.hidden=false;document.getElementById(`money-${kind}-trigger`).setAttribute('aria-expanded','true');
     if(kind==='date'){
         const [y,m]=document.getElementById('m-date').value.split('-').map(Number);moneyCalendarMonth=new Date(y,m-1,1);renderMoneyCalendar();
-        panel.querySelector('[aria-pressed=true]')?.focus();
-    } else {document.getElementById('money-category-search').value='';renderMoneyCategoryChoices();}
+        panel.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    } else {document.getElementById('money-category-search').value='';renderMoneyCategoryChoices();panel.querySelector('button')?.focus({preventScroll:true});}
 }
 function renderMoneyCategoryChoices(){
     const list=document.getElementById('money-category-choices');list.replaceChildren();
@@ -282,7 +284,8 @@ document.addEventListener('keydown',event=>{
         if(open){event.preventDefault();closeMoneyPickers();document.getElementById(`money-${open}-trigger`).focus();}else closeMoneyModal();
     }
     if(event.key==='Tab'){
-        const elements=[...document.querySelectorAll('#money-modal button,#money-modal input')].filter(el=>el.getClientRects().length&&!el.disabled);
+        const scope=[...document.querySelectorAll('#money-modal .money-picker')].find(el=>!el.hidden)||document.getElementById('money-modal');
+        const elements=[...scope.querySelectorAll('button,input')].filter(el=>el.getClientRects().length&&!el.disabled);
         if(event.shiftKey&&event.target===elements[0]){event.preventDefault();elements.at(-1).focus();}
         else if(!event.shiftKey&&event.target===elements.at(-1)){event.preventDefault();elements[0].focus();}
     }
