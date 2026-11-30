@@ -61,3 +61,8 @@
 - 依使用者要求移除拖移中的浮動文字，改成只顯示檔案小圖示，保留原項目淡化與目標高亮。拖移完成後的成功通知保留。
 - Chromium、WebKit 驗證拖移圖示無文字、圖片可見且可完成搬移。預覽內容已核對。
 - 測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v7.html 。仍待驗收，未合併或正式部署。
+
+## 靜默取消 v8
+
+- 依使用者要求移除「已取消拖移」通知；取消只清理拖曳狀態，成功及失敗通知保留。WebKit 驗證取消後無通知、無搬移、無殘留拖曳圖示；預覽內容核對通過。
+- 入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v8.html 。待驗收，未合併或正式部署。

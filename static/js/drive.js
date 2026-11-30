@@ -387,7 +387,7 @@ document.addEventListener('touchend',event=>{
     if(event.cancelable)event.preventDefault();
     const touch=[...event.changedTouches].find(t=>t.identifier===state.id);state.x=touch.clientX;state.y=touch.clientY;
     updateDriveTouchTarget(state);finishDriveTouchDrag();driveTouchClickUntil=Date.now()+800;
-    if(state.target)moveDriveFileDirect(state.file,state.target);else FlowUI.toast('已取消拖移');
+    if(state.target)moveDriveFileDirect(state.file,state.target);
 },{passive:false});
 document.addEventListener('touchcancel',()=>finishDriveTouchDrag(),{passive:true});
 document.addEventListener('click',event=>{
