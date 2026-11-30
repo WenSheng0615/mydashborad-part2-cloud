@@ -55,3 +55,9 @@
 - Chromium／WebKit 合成觸控事件檢查：長按搬移、先滑動取消長按、touchcancel 不搬移通過。Chromium 原生觸控模擬檢查：長按拖移及普通清單捲動通過。這些不等於已通過 iPhone Safari 實機手勢測試。
 - 新入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v6.html 。示範資料刷新還原，未接真實檔案；線上 HTML 核對通過。
 - 人工驗收：等待手機長按拖移手感與捲動確認；未合併、未正式部署。
+
+## 拖移視覺 v7
+
+- 依使用者要求移除拖移中的浮動文字，改成只顯示檔案小圖示，保留原項目淡化與目標高亮。拖移完成後的成功通知保留。
+- Chromium、WebKit 驗證拖移圖示無文字、圖片可見且可完成搬移。預覽內容已核對。
+- 測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v7.html 。仍待驗收，未合併或正式部署。

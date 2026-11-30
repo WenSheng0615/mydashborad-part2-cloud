@@ -340,7 +340,7 @@ function updateDriveTouchTarget(state){
     state.target=target&&target.id!==state.file.id&&target.mimeType.includes('folder')?target:null;
     document.querySelectorAll('#view-drive .drive-drop-target').forEach(el=>el.classList.remove('drive-drop-target'));
     if(state.target)card.classList.add('drive-drop-target');
-    state.ghost.textContent=(state.target?'放開移到「'+state.target.name+'」':'拖到資料夾；放在空白處取消')+' · '+state.file.name;
+    state.ghost.classList.toggle('has-target',Boolean(state.target));
     const half=state.ghost.offsetWidth/2;
     state.ghost.style.left=Math.min(innerWidth-half-16,Math.max(half+16,state.x))+'px';
     state.ghost.style.top=Math.max(16,state.y-76)+'px';
@@ -367,7 +367,8 @@ document.addEventListener('touchstart',event=>{
     state.timer=setTimeout(()=>{
         if(driveTouchDrag!==state)return;
         state.active=true;driveTouchClickUntil=Date.now()+800;
-        state.ghost=FlowUI.node('div',null,'drive-touch-ghost');state.ghost.setAttribute('role','status');document.body.append(state.ghost);
+        state.ghost=FlowUI.node('div',null,'drive-touch-ghost');state.ghost.setAttribute('aria-hidden','true');
+        const icon=card.querySelector('.file-icon')?.cloneNode(true);if(icon)state.ghost.append(icon);document.body.append(state.ghost);
         card.classList.add('drive-touch-source');updateDriveTouchTarget(state);scrollDriveTouchDrag();
     },450);
 },{passive:true});

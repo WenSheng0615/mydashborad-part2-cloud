@@ -551,3 +551,7 @@ select.custom-select {
 
 .drive-touch-help { display:none; }
 @media(pointer:coarse) { .drive-touch-help { display:block;margin:0 0 8px;font-size:.75rem;line-height:1.4;color:var(--text-sub); } }
+
+.drive-touch-ghost { width:52px;height:52px;padding:10px;display:grid;place-items:center;background:#ffffffee;border:1px solid #d3dfe8;border-radius:12px; }
+.drive-touch-ghost img { width:32px;height:32px;object-fit:contain; }
+.drive-touch-ghost.has-target { border-color:#326783;box-shadow:0 0 0 2px #32678355,0 8px 28px #0003; }
