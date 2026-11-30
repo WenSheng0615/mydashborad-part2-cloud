@@ -97,6 +97,14 @@ function renderFiles(files) {
         const name = FlowUI.node('div', file.name, 'file-name'); name.title = file.name;
         const meta=FlowUI.node('span',file.mimeType.includes('folder')?'資料夾':`修改：${file.modifiedTime?new Date(file.modifiedTime).toLocaleDateString():'—'}`,'file-meta');info.append(name,meta);
         const more=FlowUI.node('button','⋯','file-more');more.type='button';more.setAttribute('aria-label',`檔案操作：${file.name}`);more.onclick=event=>{event.stopPropagation();selectFile(index);};more.ondblclick=event=>event.stopPropagation();
+        card.draggable=matchMedia('(hover:hover) and (pointer:fine)').matches;
+        card.ondragstart=event=>{if(event.target.closest('button')){event.preventDefault();return;}driveDraggedId=file.id;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('application/x-focusflow-file',file.id);};
+        card.ondragend=()=>{driveDraggedId=null;document.querySelectorAll('.drive-drop-target').forEach(el=>el.classList.remove('drive-drop-target'));};
+        if(file.mimeType.includes('folder')){
+            card.ondragover=event=>{if(!driveDraggedId||driveDraggedId===file.id)return;event.preventDefault();event.dataTransfer.dropEffect='move';card.classList.add('drive-drop-target');};
+            card.ondragleave=event=>{if(!card.contains(event.relatedTarget))card.classList.remove('drive-drop-target');};
+            card.ondrop=event=>{event.preventDefault();event.stopPropagation();card.classList.remove('drive-drop-target');const source=currentFilesData.find(f=>f.id===driveDraggedId);driveDraggedId=null;if(!source||source.id===file.id)return;currentSelectedFileId=source.id;currentSelectedFileName=source.name;prepareMoveFile({id:file.id,name:file.name});};
+        }
         card.append(iconBox, info,more); container.append(card);
     });
 }
@@ -164,48 +172,85 @@ async function deleteFile(fileId, event) {
     });
 }
 
-// === 移動檔案專用邏輯 ===
-function prepareMoveFile() {
-    if (!currentSelectedFileId) return showAlert("提示", "請先選取檔案");
-    document.getElementById('move-file-name').innerText = currentSelectedFileName;
-    document.getElementById('move-target-id').value = "";
-    document.getElementById('move-modal').style.display = 'flex';
+// Destination browsing is isolated from the main file list and selection.
+let driveMove=null;
+let moveBrowseVersion=0;
+let driveDraggedId=null;
+function prepareMoveFile(destination=null) {
+    const file=currentFilesData.find(file=>file.id===currentSelectedFileId);
+    if(!file)return showAlert('提示','請先選取檔案');
+    closeDrivePreview();closeDriveMenus();
+    driveMove={file:{...file},source:(document.getElementById('drive-search').value.trim()?file.parents?.[0]:null)||currentFolderId,target:null,trail:[],busy:false,returnFocus:document.activeElement};
+    document.getElementById('move-file-name').textContent=file.name;
+    document.getElementById('move-source-name').textContent='來源：'+(driveFolderNames.get(driveMove.source)||'原資料夾');
+    document.getElementById('move-modal').style.display='flex';
+    document.getElementById('move-feedback').textContent='選擇資料夾後，按「移到這裡」確認。';
+    const target=destination&&destination.id?destination:{id:'root',name:'我的雲端硬碟'};
+    browseMoveFolder(target.id,target.name,destination?[{id:'root',name:'我的雲端硬碟'}]:[]);
+    document.querySelector('#move-modal [aria-label="關閉移動視窗"]').focus();
 }
-
-function closeMoveModal() {
-    document.getElementById('move-modal').style.display = 'none';
-}
-
-async function submitMove() {
-    const targetId = document.getElementById('move-target-id').value.trim();
-    if (!targetId) return showAlert("提示", "請輸入目標 ID");
-    
-    const btn = document.querySelector('#move-modal .btn-confirm');
-    const originalText = btn.innerText;
-    btn.disabled = true;
-    btn.innerText = "搬移中...";
-
-    const fd = new FormData();
-    fd.append('file_id', currentSelectedFileId);
-    fd.append('folder_id', targetId);
-
+async function browseMoveFolder(id,name,trail) {
+    if(!driveMove||driveMove.busy)return;
+    const state=driveMove,version=++moveBrowseVersion;
+    state.target=null;state.trail=trail;
+    const list=document.getElementById('move-folder-list');list.replaceChildren(FlowUI.node('p','載入資料夾…'));
+    const confirm=document.getElementById('move-confirm');confirm.disabled=true;
+    document.getElementById('move-folder-back').disabled=!trail.length;
+    document.getElementById('move-folder-path').textContent=[...trail.map(f=>f.name),name].join(' / ');
     try {
-        const res = await fetch('/api/drive/move', { method: 'POST', body: fd });
-        const data = await res.json();
-        if (data.status === 'success') {
-            closeMoveModal();
-            showAlert("✅ 成功", `檔案 "${currentSelectedFileName}" 已成功移動。`, () => {
-                currentSelectedFileId = null;
-                loadFiles(currentFolderId);
-            });
-        } else {
-            showAlert("❌ 失敗", "搬移檔案時發生錯誤，請檢查目標 ID。");
-        }
-    } catch (e) { showAlert("⚠️ 連線錯誤", "無法連接到伺服器。"); } finally {
-        btn.disabled = false;
-        btn.innerText = originalText;
+        let token='',folders=[];
+        do {
+            const params=new URLSearchParams({folder_id:id,file_type:'folder'});if(token)params.set('page_token',token);
+            const data=await FlowUI.request('/api/drive/files?'+params);
+            if(driveMove!==state||version!==moveBrowseVersion)return;
+            if(data.error)throw new Error(data.error);
+            folders.push(...(data.files||[]));token=data.next_page_token||'';
+        } while(token);
+        state.target={id,name};list.replaceChildren();
+        folders.filter(f=>f.mimeType.includes('folder')).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')).forEach(folder=>{
+            const button=FlowUI.node('button',null,'move-folder-item');button.type='button';
+            button.append(FlowUI.node('span','▰','move-folder-icon'),FlowUI.node('span',folder.name),FlowUI.node('span','›'));
+            button.setAttribute('aria-label','進入目的地：'+folder.name);button.disabled=folder.id===state.file.id;
+            if(button.disabled)button.title='不能移入自己或其子資料夾';
+            button.onclick=()=>browseMoveFolder(folder.id,folder.name,[...trail,{id,name}]);list.append(button);
+        });
+        if(!list.children.length)list.append(FlowUI.node('p','此處沒有子資料夾，可直接移到這裡。'));
+        const invalid=id===state.source||id===state.file.id;
+        confirm.disabled=invalid;
+        document.getElementById('move-feedback').textContent=invalid?'請選擇其他資料夾。':'目的地：'+name+'，確認後才會搬移。';
+    } catch(error){
+        if(driveMove!==state||version!==moveBrowseVersion)return;
+        list.replaceChildren(FlowUI.node('p','無法載入資料夾，請重試。'));
+        const retry=FlowUI.node('button','重試','move-folder-item');retry.type='button';retry.onclick=()=>browseMoveFolder(id,name,trail);list.append(retry);
     }
 }
+function moveFolderUp(){if(!driveMove||driveMove.busy||!driveMove.trail.length)return;const trail=[...driveMove.trail],parent=trail.pop();browseMoveFolder(parent.id,parent.name,trail);}
+function closeMoveModal(){
+    if(driveMove?.busy)return;
+    const focus=driveMove?.returnFocus;driveMove=null;moveBrowseVersion++;
+    document.getElementById('move-modal').style.display='none';if(focus?.isConnected)focus.focus({preventScroll:true});
+}
+async function submitMove(){
+    const state=driveMove;if(!state||state.busy||!state.target||state.target.id===state.source||state.target.id===state.file.id)return;
+    state.busy=true;const button=document.getElementById('move-confirm');button.disabled=true;button.textContent='搬移中…';
+    const fd=new FormData();fd.append('file_id',state.file.id);fd.append('folder_id',state.target.id);
+    try {
+        const result=await FlowUI.request('/api/drive/move',{method:'POST',body:fd});
+        if(result.status!=='success')throw new Error(result.error||'搬移未完成');
+        state.busy=false;closeMoveModal();currentSelectedFileId=null;currentSelectedFileName='';
+        await applyFilters();FlowUI.toast('已移動到 '+state.target.name);
+    }catch(error){document.getElementById('move-feedback').textContent=error.message||'搬移失敗，請重試。';}
+    finally{state.busy=false;button.disabled=false;button.textContent='移到這裡';}
+}
+document.addEventListener('keydown',event=>{
+    if(!driveMove||!event.target.closest('#move-modal'))return;
+    if(event.key==='Escape'){event.preventDefault();closeMoveModal();}
+    if(event.key==='Tab'){
+        const buttons=[...document.querySelectorAll('#move-modal button')].filter(el=>!el.disabled&&el.getClientRects().length);
+        if(event.shiftKey&&event.target===buttons[0]){event.preventDefault();buttons.at(-1).focus();}
+        else if(!event.shiftKey&&event.target===buttons.at(-1)){event.preventDefault();buttons[0].focus();}
+    }
+});
 
 function getIconUrl(mime, name) {
     const base = 'https://cdn.jsdelivr.net/gh/vscode-icons/vscode-icons/icons/';

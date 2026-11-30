@@ -27,3 +27,14 @@
 - 依使用者回饋移除可見的「關閉預覽」文字，只顯示 ×，保留 aria-label 及 44×44px 點擊範圍。
 - WebKit 驗證按鈕文字、尺寸與關閉行為通過。
 - 測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v3.html ，線上內容核對通過。仍待驗收，未合併或正式部署。
+
+## 搬移流程 v4（2026-11-30）
+
+- 使用者已選定「逐層點選＋電腦拖曳」，本分支繼續修正，不代表驗收通過。
+- 移除貼資料夾 ID 的欄位，改為獨立目的地瀏覽：根目錄、逐層進入、返回上一層、名稱路徑、來源／目的地摘要及「移到這裡」確認。
+- 電腦細指標裝置可拖曳單一檔案／資料夾到資料夾；只預選目的地並開啟確認，沒有立即搬移。手機使用點選。禁止選擇來源本身，原位置不可重複搬移；Google Drive 仍負責實際權限與不合法目錄結構拒絕。
+- 目的地讀取所有 API 分頁，新增 GET /api/drive/files 的 page_token 與 next_page_token；回傳 parents 供跨目錄搜尋的來源識別。既有移動 API 不變，無 schema／依賴變更。
+- 載入失敗不可確認且提供重試；載入競態只採用最新瀏覽結果；送出期間防止重複搬移。焦點循環與 Escape 可取消（搬移送出中不允許關閉）。
+- 測試：pytest priority fixes 與 legacy smoke 共 13 passed（36 個既有棄用警告）；browser_core.py 通過，移動寫入使用模擬攔截。Chromium／WebKit 逐層搬移、確認前不改動、拖曳取消、320/390/430px 邊界測試通過。目的地第二頁及讀取失敗停用確認測試通過。
+- 新測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v4.html 。可用示範檔案試搬移到「專題資料／報告文件」或拖曳到「暫存」，刷新會還原；真實 Google 檔案完全不變。線上預覽內容核對通過。
+- 仍待人工驗收，未合併／正式部署。之後部署需一起包含 routers/drive.py 的分頁支援，不能只更新前端。

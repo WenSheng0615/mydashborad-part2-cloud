@@ -40,34 +40,14 @@
             </div>
         </div>
 
-        <!-- 自定義移動檔案彈窗 -->
         <div id="move-modal" class="modal-overlay" style="display:none;">
-            <div class="modal-box" style="width: 400px; text-align: left;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                    <h3 class="modal-title" style="margin:0;"><i class="fa-solid fa-file-export" style="margin-right:10px; color:var(--accent);"></i>移動檔案</h3>
-                    <button class="btn-tool" onclick="closeMoveModal()" style="width:30px; height:30px;"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-
-                <div style="display:flex; flex-direction:column; gap:15px;">
-                    <div style="background:var(--input-bg); padding:12px; border-radius:8px; border:1px solid var(--border-color);">
-                        <div style="font-size:0.8rem; color:var(--text-sub); margin-bottom:5px;">正在移動</div>
-                        <div id="move-file-name" style="font-weight:bold; color:var(--text-main); word-break:break-all;">檔名</div>
-                    </div>
-
-                    <div>
-                        <label style="display:block; margin-bottom:8px; font-size:0.9rem; color:var(--text-main);">目標資料夾 ID</label>
-                        <input type="text" id="move-target-id" placeholder="貼上目標資料夾的 ID..."
-                            style="width:100%; background:var(--input-bg); border:1px solid var(--border-color); padding:12px; border-radius:8px; color:var(--text-main); outline:none; box-sizing:border-box;">
-                        <div style="font-size:0.75rem; color:var(--text-sub); margin-top:8px; line-height:1.4;">
-                            <i class="fa-solid fa-circle-info" style="margin-right:5px;"></i> 提示：您可以先進入目標資料夾，點擊上方路徑欄來複製 ID。
-                        </div>
-                    </div>
-
-                    <div style="display:flex; gap:10px; margin-top:10px;">
-                        <button class="btn-modal btn-cancel" style="flex:1;" onclick="closeMoveModal()">取消</button>
-                        <button class="btn-modal btn-confirm" style="flex:1;" onclick="submitMove()">確認搬移</button>
-                    </div>
-                </div>
+            <div class="modal-box drive-move-box" role="dialog" aria-modal="true" aria-labelledby="drive-move-title">
+                <div class="drive-move-heading"><h3 id="drive-move-title">選擇移動目的地</h3><button type="button" class="btn-tool" aria-label="關閉移動視窗" onclick="closeMoveModal()">×</button></div>
+                <div class="drive-move-source"><span>移動項目</span><strong id="move-file-name"></strong><span id="move-source-name"></span></div>
+                <div class="drive-move-navigation"><button type="button" id="move-folder-back" onclick="moveFolderUp()" aria-label="目的地上一層">←</button><span id="move-folder-path"></span></div>
+                <div id="move-folder-list" aria-live="polite"></div>
+                <p id="move-feedback" role="status"></p>
+                <div class="drive-move-actions"><button type="button" class="btn-modal btn-cancel" onclick="closeMoveModal()">取消</button><button type="button" class="btn-modal btn-confirm" id="move-confirm" onclick="submitMove()" disabled>移到這裡</button></div>
             </div>
         </div>
-        </div>
+</div>

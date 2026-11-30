@@ -108,6 +108,22 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                 page.keyboard.press('Escape');expect(page.locator('.drive-sidebar')).not_to_be_visible()
                 page.get_by_role('button',name='網格檢視',exact=True).click()
                 assert page.locator('#file-container .file-card').first.bounding_box()['height']<150
+                move_requests=[]
+                def mock_drive_move(route):
+                    move_requests.append(route.request.post_data)
+                    route.fulfill(json={'status':'success'})
+                page.route('**/api/drive/move',mock_drive_move)
+                page.get_by_role('button',name='列表檢視',exact=True).click()
+                page.locator('#file-container .file-card').filter(has=page.locator('.file-name').filter(has_text='.pdf')).locator('.file-more').click()
+                page.get_by_role('button',name='移動檔案',exact=True).click()
+                expect(page.get_by_role('button',name='移到這裡',exact=True)).to_be_disabled()
+                page.get_by_role('button',name='進入目的地：測試資料夾',exact=True).click()
+                expect(page.get_by_role('button',name='移到這裡',exact=True)).to_be_enabled()
+                assert not move_requests
+                page.get_by_role('button',name='移到這裡',exact=True).click()
+                expect(page.locator('#move-modal')).not_to_be_visible()
+                assert len(move_requests)==1 and 'pdf-test' in move_requests[0] and 'folder-test' in move_requests[0]
+                page.unroute('**/api/drive/move')
                 page.unroute('**/api/drive/files?*')
                 page.evaluate('isGuest=true')
                 page.evaluate("goHome()")

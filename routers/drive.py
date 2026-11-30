@@ -19,7 +19,7 @@ def _drive_service(request: Request):
 
 
 @router.get("/files")
-async def get_drive_files(request: Request, folder_id: str = 'root', query: str = None, file_type: str = None):
+async def get_drive_files(request: Request, folder_id: str = 'root', query: str = None, file_type: str = None, page_token: str = None):
     service, err = _drive_service(request)
     if err: return err
     try:
@@ -33,12 +33,13 @@ async def get_drive_files(request: Request, folder_id: str = 'root', query: str 
         results = service.files().list(
             q=" and ".join(filters),
             pageSize=50,
-            fields="files(id, name, mimeType, webViewLink, iconLink, thumbnailLink, modifiedTime)",
+            fields="nextPageToken,files(id, name, mimeType, webViewLink, iconLink, thumbnailLink, modifiedTime, parents)",
+            pageToken=page_token,
             orderBy="folder, modifiedTime desc"
         ).execute()
 
         files = results.get('files', [])
-        return JSONResponse(content={"source": "google", "files": files})
+        return JSONResponse(content={"source": "google", "files": files, "next_page_token": results.get("nextPageToken")})
     except Exception as e: return JSONResponse(content={"error": "外部服務暫時無法完成操作，請稍後重試"}, status_code=500)
 
 @router.get("/storage")
