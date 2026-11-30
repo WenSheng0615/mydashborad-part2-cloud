@@ -38,3 +38,11 @@
 - 測試：pytest priority fixes 與 legacy smoke 共 13 passed（36 個既有棄用警告）；browser_core.py 通過，移動寫入使用模擬攔截。Chromium／WebKit 逐層搬移、確認前不改動、拖曳取消、320/390/430px 邊界測試通過。目的地第二頁及讀取失敗停用確認測試通過。
 - 新測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v4.html 。可用示範檔案試搬移到「專題資料／報告文件」或拖曳到「暫存」，刷新會還原；真實 Google 檔案完全不變。線上預覽內容核對通過。
 - 仍待人工驗收，未合併／正式部署。之後部署需一起包含 routers/drive.py 的分頁支援，不能只更新前端。
+
+## 外部直接拖曳 v5（2026-11-30）
+
+- 使用者明確要求在主列表／網格直接拖曳搬移，不必進移動介面；取代上一輪「拖曳後再確認」的安排。
+- 電腦拖到資料夾後直接呼叫搬移，成功以短暫通知回饋，不開目的地視窗；手機與鍵盤仍可用逐層選擇方式。
+- 送出中原項目顯示忙碌並防止重複請求；失敗顯示錯誤且保留原項目。成功重新讀取當前清單，清除已搬走的預覽。
+- Chromium、WebKit 驗證拖曳後資料歸入目標、主列表更新、不開搬移視窗；模擬失敗與重複送出防護通過。
+- 新入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v5.html 。線上內容已核對；示範資料刷新重設。仍待驗收，未合併或正式部署。

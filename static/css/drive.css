@@ -540,3 +540,5 @@ select.custom-select {
 .drive-move-actions { display:flex;justify-content:flex-end;gap:10px; }
 .drive-move-actions button { min-height:44px;margin:0; }
 #view-drive .file-card.drive-drop-target { outline:2px dashed var(--accent);outline-offset:-3px;background:var(--accent-dim)!important; }
+
+#view-drive .file-card.drive-moving { opacity:.5;cursor:progress; }

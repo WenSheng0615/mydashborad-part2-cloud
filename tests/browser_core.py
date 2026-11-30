@@ -123,6 +123,11 @@ with tempfile.TemporaryDirectory(prefix='ff-e2e-') as tmp:
                 page.get_by_role('button',name='移到這裡',exact=True).click()
                 expect(page.locator('#move-modal')).not_to_be_visible()
                 assert len(move_requests)==1 and 'pdf-test' in move_requests[0] and 'folder-test' in move_requests[0]
+                page.set_viewport_size({'width':1440,'height':960})
+                page.locator('[data-file-id=pdf-test]').drag_to(page.locator('[data-file-id=folder-test]'))
+                expect(page.locator('#move-modal')).not_to_be_visible()
+                expect(page.locator('#flow-toast')).to_contain_text('已移動到')
+                assert len(move_requests)==2
                 page.unroute('**/api/drive/move')
                 page.unroute('**/api/drive/files?*')
                 page.evaluate('isGuest=true')
