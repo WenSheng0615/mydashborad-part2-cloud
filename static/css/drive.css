@@ -542,3 +542,12 @@ select.custom-select {
 #view-drive .file-card.drive-drop-target { outline:2px dashed var(--accent);outline-offset:-3px;background:var(--accent-dim)!important; }
 
 #view-drive .file-card.drive-moving { opacity:.5;cursor:progress; }
+
+@media(pointer:coarse) {
+ #view-drive .file-card { -webkit-touch-callout:none;-webkit-user-select:none;user-select:none; }
+}
+#view-drive .file-card.drive-touch-source { opacity:.45; }
+.drive-touch-ghost { position:fixed;z-index:2000;pointer-events:none;transform:translateX(-50%);max-width:min(260px,calc(100vw - 32px));box-sizing:border-box;border-radius:12px;padding:12px 16px;background:#213749;color:#fff;box-shadow:0 8px 28px #0004;font-size:14px;line-height:1.5;overflow-wrap:anywhere; }
+
+.drive-touch-help { display:none; }
+@media(pointer:coarse) { .drive-touch-help { display:block;margin:0 0 8px;font-size:.75rem;line-height:1.4;color:var(--text-sub); } }

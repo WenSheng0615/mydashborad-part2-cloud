@@ -42,6 +42,7 @@ async function applyFilters() {
 }
 
 async function loadFiles(fid = 'root', q = '', type = '') {
+    finishDriveTouchDrag();
     const c = document.getElementById('file-container');
     const btnBack = document.getElementById('btn-back');
 
@@ -322,3 +323,74 @@ async function moveDriveFileDirect(file,destination){
     }catch(error){FlowUI.error(error);}
     finally{driveDirectMoves.delete(file.id);if(card?.isConnected){card.classList.remove('drive-moving');card.removeAttribute('aria-busy');card.draggable=matchMedia('(hover:hover) and (pointer:fine)').matches;}}
 }
+
+// Touch dragging starts only after a stationary hold; an ordinary swipe keeps scrolling.
+let driveTouchDrag=null;
+let driveTouchClickUntil=0;
+function finishDriveTouchDrag(){
+    const state=driveTouchDrag;if(!state)return null;
+    clearTimeout(state.timer);cancelAnimationFrame(state.frame);state.ghost?.remove();
+    state.card.classList.remove('drive-touch-source');
+    document.querySelectorAll('#view-drive .drive-drop-target').forEach(el=>el.classList.remove('drive-drop-target'));
+    driveTouchDrag=null;return state;
+}
+function updateDriveTouchTarget(state){
+    const card=document.elementFromPoint(state.x,state.y)?.closest('#file-container .file-card');
+    const target=card&&currentFilesData.find(file=>file.id===card.dataset.fileId);
+    state.target=target&&target.id!==state.file.id&&target.mimeType.includes('folder')?target:null;
+    document.querySelectorAll('#view-drive .drive-drop-target').forEach(el=>el.classList.remove('drive-drop-target'));
+    if(state.target)card.classList.add('drive-drop-target');
+    state.ghost.textContent=(state.target?'放開移到「'+state.target.name+'」':'拖到資料夾；放在空白處取消')+' · '+state.file.name;
+    const half=state.ghost.offsetWidth/2;
+    state.ghost.style.left=Math.min(innerWidth-half-16,Math.max(half+16,state.x))+'px';
+    state.ghost.style.top=Math.max(16,state.y-76)+'px';
+}
+function scrollDriveTouchDrag(){
+    const state=driveTouchDrag;if(!state?.active)return;
+    const area=document.querySelector('#view-drive .file-container-wrapper'),box=area.getBoundingClientRect();
+    if(state.x>=box.left&&state.x<=box.right){
+        const delta=state.y<box.top+48?-8:state.y>box.bottom-48?8:0;
+        if(delta){area.scrollTop+=delta;updateDriveTouchTarget(state);}
+    }
+    state.frame=requestAnimationFrame(scrollDriveTouchDrag);
+}
+document.addEventListener('touchstart',event=>{
+    if(driveTouchDrag){finishDriveTouchDrag();return;}
+    if(event.touches.length!==1||event.target.closest('button'))return;
+    const card=event.target.closest('#view-drive #file-container .file-card');
+    if(!card)return;
+    const file=currentFilesData.find(file=>file.id===card.dataset.fileId);
+    if(!file||driveDirectMoves.has(file.id))return;
+    const touch=event.touches[0];
+    const state={card,file:{...file},id:touch.identifier,x:touch.clientX,y:touch.clientY,startX:touch.clientX,startY:touch.clientY,active:false,target:null};
+    driveTouchDrag=state;
+    state.timer=setTimeout(()=>{
+        if(driveTouchDrag!==state)return;
+        state.active=true;driveTouchClickUntil=Date.now()+800;
+        state.ghost=FlowUI.node('div',null,'drive-touch-ghost');state.ghost.setAttribute('role','status');document.body.append(state.ghost);
+        card.classList.add('drive-touch-source');updateDriveTouchTarget(state);scrollDriveTouchDrag();
+    },450);
+},{passive:true});
+document.addEventListener('touchmove',event=>{
+    const state=driveTouchDrag;if(!state)return;
+    const touch=[...event.touches].find(t=>t.identifier===state.id);
+    if(event.touches.length!==1||!touch){finishDriveTouchDrag();return;}
+    state.x=touch.clientX;state.y=touch.clientY;
+    if(!state.active){if(Math.hypot(state.x-state.startX,state.y-state.startY)>10)finishDriveTouchDrag();return;}
+    if(!event.cancelable){finishDriveTouchDrag();return;}
+    event.preventDefault();updateDriveTouchTarget(state);
+},{passive:false});
+document.addEventListener('touchend',event=>{
+    const state=driveTouchDrag;if(!state||![...event.changedTouches].some(t=>t.identifier===state.id))return;
+    if(!state.active){finishDriveTouchDrag();return;}
+    if(event.cancelable)event.preventDefault();
+    const touch=[...event.changedTouches].find(t=>t.identifier===state.id);state.x=touch.clientX;state.y=touch.clientY;
+    updateDriveTouchTarget(state);finishDriveTouchDrag();driveTouchClickUntil=Date.now()+800;
+    if(state.target)moveDriveFileDirect(state.file,state.target);else FlowUI.toast('已取消拖移');
+},{passive:false});
+document.addEventListener('touchcancel',()=>finishDriveTouchDrag(),{passive:true});
+document.addEventListener('click',event=>{
+    if(Date.now()<driveTouchClickUntil&&event.target.closest('#file-container')){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+document.addEventListener('contextmenu',event=>{if(event.target.closest('#view-drive .file-card')&&(driveTouchDrag||matchMedia('(pointer:coarse)').matches))event.preventDefault();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishDriveTouchDrag();});
