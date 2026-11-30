@@ -504,7 +504,7 @@ select.custom-select {
  #view-drive .grid-files .file-card:hover { transform:none; }
  #view-drive .drive-sidebar { display:none; }
  #view-drive .drive-sidebar.is-open { display:flex;position:fixed;inset:12px 12px calc(88px + env(safe-area-inset-bottom));width:auto;z-index:150;box-sizing:border-box;box-shadow:0 0 0 100vmax #10202d77; }
- #view-drive .drive-preview-close { display:block;min-height:44px;align-self:flex-end;background:var(--input-bg);color:var(--text-main);border:0;border-radius:8px;padding:8px 12px;margin-bottom:12px; }
+ #view-drive .drive-preview-close { display:block;width:44px;min-height:44px;flex-shrink:0;font-size:26px;line-height:1;align-self:flex-end;background:var(--input-bg);color:var(--text-main);border:0;border-radius:8px;padding:8px 12px;margin-bottom:12px; }
  #view-drive .preview-image-box { height:140px;flex:none; }
  #view-drive .preview-header { font-size:1rem;margin-bottom:12px; }
  #view-drive .btn-preview-action { width:100%;margin-top:8px;min-height:44px; }

@@ -21,3 +21,9 @@
 - Chromium、WebKit 320/390/430px 選單邊界、列表開啟前後 y 座標不變、排序／篩選、鍵盤與選單底部命中檢查通過；完整 browser_core.py 通過。已目視 WebKit 下拉選單。
 - 新測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v2.html 。仍為示範資料，不會改動真實 Google Drive。
 - 人工驗收尚未通過，未合併或部署正式介面。此改動限工具列選單；主動選擇檔案預覽／移動仍使用原有詳細操作介面。
+
+## 預覽關閉按鈕 v3（2026-11-30）
+
+- 依使用者回饋移除可見的「關閉預覽」文字，只顯示 ×，保留 aria-label 及 44×44px 點擊範圍。
+- WebKit 驗證按鈕文字、尺寸與關閉行為通過。
+- 測試入口：https://homecloud.tailea7aa9.ts.net/static/previews/drive-mobile-v3.html ，線上內容核對通過。仍待驗收，未合併或正式部署。
