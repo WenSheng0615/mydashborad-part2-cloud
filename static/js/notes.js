@@ -1,9 +1,17 @@
 let notesData = [];
+let noteLabels = [];
+let selectedLabel = '';
+let legacyColor = 'yellow';
 let noteLayout = matchMedia('(max-width: 768px)').matches ? 'list' : 'grid';
 let editingNoteId = null;
 // Loaded on demand by openApp, after module preferences.
 async function loadNotes() {
-    try { notesData = (await FlowUI.request('/api/notes/')).notes || []; renderNotes(); }
+    try {
+        const result = await FlowUI.request('/api/notes/');
+        notesData = result.notes || [];
+        noteLabels = result.labels || [];
+        renderNotes();
+    }
     catch (error) { FlowUI.error(error); }
 }
 function switchNoteLayout(mode) {
@@ -76,7 +84,8 @@ function renderNotes() {
     const colors = {yellow: '#e6c229', blue: '#5dade2', green: '#58d68d', pink: '#ec7063'};
     for (const note of notesData) {
         const card = FlowUI.node('article', null, 'note-card');
-        card.style.borderInlineStartColor = colors[note.color] || colors.yellow;
+        const label = noteLabels.find(item => item.id === note.label_id);
+        card.style.borderInlineStartColor = label?.hex_color || colors[note.color] || colors.yellow;
         const open = FlowUI.node('button', null, 'note-open');
         open.onclick = () => openNoteModal(note);
         open.append(FlowUI.node('span', note.title, 'note-title'));
@@ -87,7 +96,10 @@ function renderNotes() {
             image.alt = '筆記附件';
             open.append(image);
         }
-        open.append(FlowUI.node('span', note.created_at, 'note-time'));
+        const meta = FlowUI.node('span', null, 'note-meta');
+        meta.append(FlowUI.node('span', note.created_at, 'note-time'));
+        if (label) meta.append(labelChip(label));
+        open.append(meta);
         const more = FlowUI.node('button', '⋯', 'note-more');
         more.setAttribute('aria-label', note.title + '的操作');
         more.setAttribute('aria-controls', 'note-actions');
@@ -104,7 +116,8 @@ function openNoteModal(note = null) {
     document.getElementById('modal-note-image').value = '';
     document.getElementById('modal-note-title').value = note?.title || '';
     document.getElementById('modal-note-desc').value = note?.description || '';
-    document.getElementById('modal-note-color').value = note?.color || 'yellow';
+    legacyColor = note?.color || 'yellow';
+    selectNoteLabel(note?.label_id || '');
     document.getElementById('modal-note-image').disabled = !!note;
     document.getElementById('modal-note-title').focus();
 }
@@ -116,7 +129,8 @@ async function submitNote() {
     if (button.disabled) return;
     const form = new FormData();
     form.append('title', title); form.append('description', document.getElementById('modal-note-desc').value);
-    form.append('color', document.getElementById('modal-note-color').value);
+    form.append('color', legacyColor);
+    if (selectedLabel || editingNoteId) form.append('label_id', selectedLabel || 'none');
     if (editingNoteId) form.append('note_id', editingNoteId);
     else if (document.getElementById('modal-note-image').files[0]) form.append('image', document.getElementById('modal-note-image').files[0]);
     button.disabled = true; button.textContent = '儲存中…';
@@ -133,3 +147,132 @@ async function deleteNote(id, title) {
         catch (error) { FlowUI.error(error); }
     });
 }
+const labelEl = id => document.getElementById(id);
+const labelTrigger = labelEl('label-trigger');
+const labelOptions = labelEl('label-options');
+const labelDialog = labelEl('label-editor');
+let labelEditingId = '';
+let saturation = 0, brightness = 1;
+
+function labelChip(label) {
+    const chip = FlowUI.node('span', null, 'note-label-chip');
+    const dot = FlowUI.node('i');
+    dot.style.background = label.hex_color;
+    chip.append(dot, document.createTextNode(label.name));
+    return chip;
+}
+function closeLabelOptions() {
+    labelOptions.hidden = true;
+    labelTrigger.setAttribute('aria-expanded', 'false');
+}
+function selectNoteLabel(id) {
+    selectedLabel = id;
+    const label = noteLabels.find(row => row.id === id);
+    labelTrigger.replaceChildren(label ? labelChip(label) : '選擇標籤');
+    closeLabelOptions();
+}
+labelTrigger.onclick = () => {
+    if (!labelOptions.hidden) return closeLabelOptions();
+    labelOptions.replaceChildren();
+    const option = (name, action) => {
+        const btn = FlowUI.node('button', name);
+        btn.type = 'button';
+        btn.onclick = () => { action(); if (!labelDialog.open) labelTrigger.focus(); };
+        return btn;
+    };
+    labelOptions.append(option('無標籤', () => selectNoteLabel('')));
+    for (const label of noteLabels) {
+        const row = FlowUI.node('div', null, 'label-row');
+        const choose = option('', () => selectNoteLabel(label.id));
+        choose.append(labelChip(label));
+        const edit = option('編輯', () => editLabel(label));
+        edit.setAttribute('aria-label', '編輯標籤：' + label.name);
+        row.append(choose, edit);
+        labelOptions.append(row);
+    }
+    labelOptions.append(option('＋ 新增標籤', () => editLabel(null)));
+    labelOptions.hidden = false;
+    labelTrigger.setAttribute('aria-expanded', 'true');
+    labelOptions.querySelector('button').focus();
+};
+document.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.note-label-picker')) closeLabelOptions();
+});
+labelOptions.onkeydown = event => {
+    if (event.key === 'Escape') { closeLabelOptions(); labelTrigger.focus(); }
+};
+function editLabel(label) {
+    closeLabelOptions();
+    labelEditingId = label?.id || '';
+    labelEl('label-heading').textContent = label ? '編輯共用標籤' : '新增標籤';
+    labelEl('label-name').value = label?.name || '';
+    labelEl('label-hex').value = label?.hex_color || '#F3F3F3';
+    labelEl('label-hue').value = 0;
+    readHex();
+    labelDialog.showModal();
+    labelEl('label-name').focus();
+}
+function paintPicker() {
+    const plane = labelEl('label-plane');
+    plane.style.backgroundColor = 'hsl(' + labelEl('label-hue').value + ' 100% 50%)';
+    plane.firstElementChild.style.left = saturation * 100 + '%';
+    plane.firstElementChild.style.top = (1 - brightness) * 100 + '%';
+    const sample = labelEl('label-sample');
+    sample.replaceChildren(labelChip({name:labelEl('label-name').value || '標籤預覽', hex_color:labelEl('label-hex').value}));
+}
+function readHex() {
+    const value = labelEl('label-hex').value;
+    if (!/^#[\da-f]{6}$/i.test(value)) return;
+    const [r,g,b] = value.slice(1).match(/../g).map(pair => parseInt(pair,16) / 255);
+    brightness = Math.max(r,g,b);
+    const delta = brightness - Math.min(r,g,b);
+    saturation = brightness ? delta / brightness : 0;
+    if (delta) {
+        const sector = brightness === r ? (g-b)/delta : brightness === g ? 2+(b-r)/delta : 4+(r-g)/delta;
+        labelEl('label-hue').value = Math.round((sector * 60 + 360) % 360);
+    }
+    paintPicker();
+}
+function writeHex() {
+    const hue = Number(labelEl('label-hue').value) / 60;
+    const channel = offset => {
+        const k = (offset + hue) % 6;
+        const value = brightness * (1 - saturation * Math.max(0, Math.min(k, 4-k, 1)));
+        return Math.round(value * 255).toString(16).padStart(2,'0');
+    };
+    labelEl('label-hex').value = ('#' + [5,3,1].map(channel).join('')).toUpperCase();
+    paintPicker();
+}
+const plane = labelEl('label-plane');
+function pickPoint(event) {
+    const rect = plane.getBoundingClientRect();
+    const clamp = value => Math.max(0,Math.min(1,value));
+    saturation = clamp((event.clientX - rect.left)/rect.width);
+    brightness = 1 - clamp((event.clientY - rect.top)/rect.height);
+    writeHex();
+}
+plane.onpointerdown = event => { plane.setPointerCapture(event.pointerId); pickPoint(event); };
+plane.onpointermove = event => { if (plane.hasPointerCapture(event.pointerId)) pickPoint(event); };
+labelEl('label-name').oninput = paintPicker;
+labelEl('label-hex').oninput = readHex;
+labelEl('label-hue').oninput = writeHex;
+labelEl('label-cancel').onclick = () => labelDialog.close();
+labelDialog.onclose = () => labelTrigger.focus();
+labelEl('label-form').onsubmit = async event => {
+    event.preventDefault();
+    const button = labelEl('label-save');
+    if (button.disabled) return;
+    const form = new FormData();
+    form.append('name', labelEl('label-name').value.trim());
+    form.append('hex_color', labelEl('label-hex').value);
+    if (labelEditingId) form.append('label_id', labelEditingId);
+    button.disabled = true;
+    try {
+        const saved = await FlowUI.request('/api/notes/labels', {method:'POST',body:form});
+        noteLabels = [...noteLabels.filter(row => row.id !== saved.id), saved];
+        selectNoteLabel(saved.id);
+        renderNotes();
+        labelDialog.close();
+    } catch (error) { FlowUI.error(error); }
+    finally { button.disabled = false; }
+};

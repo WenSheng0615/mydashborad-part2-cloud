@@ -21,3 +21,24 @@
 #note-actions { position:fixed; inset:auto; margin:0; padding:4px; border:1px solid var(--border-color); border-radius:10px; background:var(--card-bg); box-shadow:0 4px 16px #0002; }
 #note-remove { min-height:44px; padding-inline:16px; color:var(--text-main); background:transparent; border:0; font:inherit; cursor:pointer; }
 @media (max-width:768px) { #notes-view-container.notes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.note-meta,.note-label-chip,.label-row,.label-footer { display:flex; align-items:center; gap:.5rem; }
+.note-meta { flex-wrap:wrap; font-size:.8rem; color:var(--text-sub); }
+.note-label-chip { display:inline-flex; overflow-wrap:anywhere; text-align:start; }
+.note-label-chip i { width:.85em; height:.85em; flex:none; border-radius:50%; border:1px solid var(--border-color); }
+.note-label-picker { position:relative; }
+.note-label-picker button,#label-editor button { font:inherit; color:var(--text-main); border:0; background:var(--input-bg); min-height:44px; border-radius:8px; padding:6px 12px; cursor:pointer; }
+#label-trigger { width:100%; display:flex; align-items:center; justify-content:space-between; }
+#label-trigger::after { content:'⌄'; }
+#label-options { position:absolute; inset-inline:0; top:100%; z-index:2; background:var(--card-bg); padding:5px; border:1px solid var(--border-color); border-radius:10px; max-height:min(220px,32dvh); overflow:auto; }
+#label-options button { background:transparent; text-align:start; }
+.label-row button:first-child { flex:1; }
+#label-editor { width:min(355px,92vw); max-height:90dvh; overflow:auto; box-sizing:border-box; margin:auto; padding:16px; border:1px solid var(--border-color); border-radius:16px; color:var(--text-main); background:var(--card-bg); }
+#label-editor::backdrop { background:#0006; }
+#label-form,#label-form label { display:grid; gap:6px; }
+#label-form { gap:12px; }
+#label-form h3 { margin:0; }
+#label-form input { box-sizing:border-box; width:100%; min-height:38px; font:inherit; }
+#label-plane { height:clamp(80px,20dvh,150px); position:relative; overflow:hidden; touch-action:none; border-radius:8px; background-image:linear-gradient(transparent,black),linear-gradient(90deg,white,transparent); }
+#label-plane i { position:absolute; width:14px; height:14px; border-radius:50%; border:2px solid white; box-shadow:0 0 0 1px #333; transform:translate(-50%,-50%); pointer-events:none; }
+.label-footer { justify-content:flex-end; }
+#label-save { background:var(--accent) !important; color:var(--on-accent) !important; }

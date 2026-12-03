@@ -1,4 +1,6 @@
+import re
 import uuid
+from models import NoteLabel
 from datetime import datetime
 from typing import Annotated, Literal
 from fastapi import APIRouter, Form, Request, File, UploadFile, HTTPException
@@ -20,7 +22,7 @@ def owner(request):
 def serialize(note):
     return {"id": note.id, "title": note.title, "description": note.content,
             "color": note.color, "image_url": note.image_url, "created_at": note.created_at,
-            "project_id": note.project_id}
+            "label_id": note.label_id, "project_id": note.project_id}
 
 def validate(title, description, color):
     if not title.strip() or len(title) > 200 or len(description) > 100000 or color not in COLORS:
@@ -34,13 +36,42 @@ def get_notes(request: Request):
         return {"notes": []}
     with get_db() as db:
         notes = db.query(Note).filter(Note.user_email == user, Note.deleted_at.is_(None)).order_by(Note.created_at.desc(), Note.id).all()
-        return {"notes": [serialize(note) for note in notes]}
+        labels = db.query(NoteLabel).filter_by(user_email=user).order_by(NoteLabel.name, NoteLabel.id).all()
+        return {"notes": [serialize(note) for note in notes], "labels": [label_data(row) for row in labels]}
+
+def label_data(row):
+    return {"id": row.id, "name": row.name, "hex_color": row.hex_color}
+
+
+def owned_label(db, user, label_id):
+    row = db.query(NoteLabel).filter_by(user_email=user, id=label_id).first()
+    if row is None:
+        raise HTTPException(404, "找不到標籤")
+    return row
+
+
+@router.post("/labels")
+def save_label(request: Request, name: str = Form(...), hex_color: str = Form(...), label_id: str = Form("")):
+    user = owner(request)
+    name = name.strip()
+    if not 1 <= len(name) <= 40 or not re.fullmatch(r"#[0-9a-fA-F]{6}", hex_color):
+        raise HTTPException(422, "請輸入 1–40 字的名稱及六位 HEX 色碼")
+    with get_db() as db:
+        row = owned_label(db, user, label_id) if label_id else NoteLabel(id=str(uuid.uuid4()), user_email=user)
+        row.name, row.hex_color = name, hex_color.upper()
+        db.add(row)
+        db.commit()
+        return label_data(row)
+
 
 @router.post("/add")
 async def add_note(request: Request, title: str = Form(...), description: str = Form(""),
-                   color: str = Form("yellow"), image: UploadFile = File(None)):
+                   color: str = Form("yellow"), image: UploadFile = File(None), label_id: str = Form("")):
     user = owner(request)
     validate(title, description, color)
+    if label_id:
+        with get_db() as db:
+            owned_label(db, user, label_id)
     image_url = None
     if image and image.filename:
         async with bounded_upload(image, image_only=True) as (path, size, name, suffix):
@@ -50,20 +81,22 @@ async def add_note(request: Request, title: str = Form(...), description: str = 
                 raise HTTPException(503, "圖片上傳失敗，請保留內容稍後重試")
     with get_db() as db:
         note = Note(id=str(uuid.uuid4()), user_email=user, title=title.strip(), content=description,
-                    color=color, image_url=image_url, created_at=datetime.now().strftime("%Y-%m-%d %H:%M"))
+                    label_id=label_id or None, color=color, image_url=image_url, created_at=datetime.now().strftime("%Y-%m-%d %H:%M"))
         db.add(note)
         db.commit()
         return {"status": "success", "image_url": image_url, "id": note.id}
 
 @router.post("/edit")
 def edit_note(request: Request, note_id: str = Form(...), title: str = Form(...),
-              description: str = Form(""), color: str = Form("yellow")):
+              description: str = Form(""), color: str = Form("yellow"), label_id: str = Form(None)):
     user = owner(request)
     validate(title, description, color)
     with get_db() as db:
         note = db.query(Note).filter_by(id=note_id, user_email=user, deleted_at=None).first()
         if not note:
             raise HTTPException(404, "找不到筆記")
+        if label_id is not None:
+            note.label_id = None if label_id == "none" else owned_label(db, user, label_id).id
         note.title, note.content, note.color = title.strip(), description, color
         db.commit()
         return {"status": "success"}

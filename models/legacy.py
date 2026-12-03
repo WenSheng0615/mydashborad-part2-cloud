@@ -10,7 +10,16 @@ class UserSession(Base):
     last_active = Column(DateTime, default=datetime.utcnow)
     expires_at = Column(DateTime, nullable=True, index=True) # None = 舊資料尚未補上，視為未過期
 
+class NoteLabel(Base):
+    __tablename__ = "note_labels"
+    id = Column(String, primary_key=True)
+    user_email = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    hex_color = Column(String(7), nullable=False)
+
+
 class Note(Base):
+    label_id = Column(String, ForeignKey("note_labels.id"), nullable=True)
     deleted_at = Column(DateTime, nullable=True)
     project_id = Column(String, ForeignKey("projects.id"), nullable=True, index=True)
     __tablename__ = "notes"

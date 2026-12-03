@@ -4,3 +4,6 @@
 預覽 https://homecloud.tailea7aa9.ts.net/static/previews/notes-mobile-v1.html
 
 Chromium 與 WebKit 已檢查 320、390、430、1100px，涵蓋預設檢視、切換、寬度、選單開啟前後位置、Esc 返回焦點、取消刪除及點選相似標題。預覽已比對線上內容。待使用者通過後合併與正式部署。
+
+v2 待驗收。加入帳號共用的具名色彩標籤、HEX 與色相／選色方格。兩筆示範筆記已共用「不緊急」。預覽 https://homecloud.tailea7aa9.ts.net/static/previews/notes-mobile-v2.html
+已通過帳號隔離、資料庫升降版與保留既有資料測試，並在兩種瀏覽器引擎、三種手機寬度驗證選色、建立與更新標籤。正式部署時需備份並遷移到 0007_note_labels。

@@ -14,9 +14,9 @@ def test_fresh_repeat_and_model_parity(tmp_path):
     migrate(path)
     migrate(path)
     with sqlite3.connect(path) as conn:
-        assert conn.execute("select version_num from alembic_version").fetchone()[0] == "0006_account_connections"
+        assert conn.execute("select version_num from alembic_version").fetchone()[0] == "0007_note_labels"
         assert conn.execute("pragma integrity_check").fetchone()[0] == "ok"
-        assert len(conn.execute("select name from sqlite_master where type='table'").fetchall()) == 19
+        assert len(conn.execute("select name from sqlite_master where type='table'").fetchall()) == 20
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.attributes["database_url"] = f"sqlite:///{path.as_posix()}"
     command.check(cfg)
@@ -101,10 +101,12 @@ def test_module_migration_preserves_legacy_data_and_downgrade_guard(tmp_path):
     migrate(path,'0004_daily_workspace')
     with sqlite3.connect(path) as db:
         db.execute("INSERT INTO notes (id,user_email,title,content) VALUES ('n','owner','Before migration','Keep this')")
-        before=db.execute('SELECT * FROM notes').fetchall()
+        columns = [row[1] for row in db.execute("PRAGMA table_info(notes)")]
+        snapshot = "SELECT " + ",".join(columns) + " FROM notes"
+        before = db.execute(snapshot).fetchall()
     migrate(path)
     with sqlite3.connect(path) as db:
-        assert db.execute('SELECT * FROM notes').fetchall()==before
+        assert db.execute(snapshot).fetchall() == before
         assert db.execute('SELECT count(*) FROM module_preferences').fetchone()[0]==0
         assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
     cfg=Config(str(ROOT/'alembic.ini'))
@@ -117,4 +119,4 @@ def test_module_migration_preserves_legacy_data_and_downgrade_guard(tmp_path):
         command.downgrade(cfg,'0004_daily_workspace')
     with sqlite3.connect(path) as db:
         assert db.execute('SELECT enabled FROM module_preferences').fetchone()[0]==0
-        assert db.execute('SELECT * FROM notes').fetchall()==before
+        assert db.execute(snapshot).fetchall() == before

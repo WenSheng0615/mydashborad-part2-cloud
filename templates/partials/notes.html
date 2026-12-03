@@ -25,13 +25,9 @@
             </div>
 
             <div style="display:flex; flex-direction:column; gap:15px;">
-                <div style="display:flex; gap:10px;">
-                    <select id="modal-note-color" class="custom-select" style="flex:1;">
-                        <option value="yellow" style="color:#e6c229;">🟡 鵝黃色</option>
-                        <option value="blue" style="color:#1a8fe3;">🔵 寧靜藍</option>
-                        <option value="green" style="color:#6a994e;">🟢 鼠尾草綠</option>
-                        <option value="pink" style="color:#d1495b;">🔴 煙燻粉</option>
-                    </select>
+                <div class="note-label-picker">
+                    <button type="button" id="label-trigger" aria-expanded="false" aria-controls="label-options">選擇標籤</button>
+                    <div id="label-options" hidden></div>
                 </div>
                 <input type="text" id="modal-note-title" placeholder="標題"
                     style="background:var(--input-bg); border:1px solid var(--border-color); padding:12px; border-radius:8px; color:var(--text-main); outline:none; font-weight:bold;">
@@ -49,3 +45,14 @@
         </div>
     </div>
 </div>
+<dialog id="label-editor" aria-labelledby="label-heading">
+    <form id="label-form">
+        <h3 id="label-heading">新增標籤</h3>
+        <label>名稱<input id="label-name" required maxlength="40" placeholder="例如：不緊急"></label>
+        <div id="label-plane" aria-hidden="true"><i></i></div>
+        <label>色相<input id="label-hue" type="range" min="0" max="359"></label>
+        <label>HEX 色碼<input id="label-hex" required pattern="#[0-9a-fA-F]{6}" maxlength="7" spellcheck="false" autocapitalize="characters"></label>
+        <div id="label-sample"></div>
+        <div class="label-footer"><button type="button" id="label-cancel">取消</button><button id="label-save">儲存標籤</button></div>
+    </form>
+</dialog>
