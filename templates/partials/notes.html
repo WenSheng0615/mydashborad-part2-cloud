@@ -1,30 +1,19 @@
 <div id="view-notes" class="app-view">
     <div class="app-header">
-        <h1 class="app-title"><i class="fa-solid fa-note-sticky"></i> Notes</h1>
+        <h1 class="app-title"><i class="fa-solid fa-note-sticky"></i> 筆記</h1>
         <div class="user-placeholder"></div>
     </div>
 
-    <div class="notes-container" style="height:100%; display:flex; flex-direction:column;">
-        <div class="notes-toolbar"
-            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; background:var(--card-bg); padding:10px 20px; border-radius:16px; border:1px solid var(--border-color); flex-shrink:0;">
-            <div style="flex:1;"></div>
-
-            <div style="display:flex; gap:10px;">
-                <button class="btn-tool active" id="btn-note-grid" onclick="switchNoteLayout('grid')" title="格狀檢視">
-                    <i class="fa-solid fa-border-all"></i>
-                </button>
-                <button class="btn-tool" id="btn-note-list" onclick="switchNoteLayout('list')" title="條列檢視">
-                    <i class="fa-solid fa-list"></i>
-                </button>
-                <div style="width:1px; height:24px; background:var(--border-color); margin:0 5px;"></div>
-                <button class="btn-tool" onclick="openNoteModal()" title="新增筆記"
-                    style="background:var(--accent); color:white;">
-                    <i class="fa-solid fa-plus"></i>
-                </button>
+    <div class="notes-container">
+        <div class="notes-toolbar">
+            <div role="group" aria-label="筆記檢視">
+                <button class="btn-tool" id="btn-note-list" onclick="switchNoteLayout('list')" aria-label="條列檢視" title="條列檢視"><i class="fa-solid fa-list"></i></button>
+                <button class="btn-tool" id="btn-note-grid" onclick="switchNoteLayout('grid')" aria-label="格狀檢視" title="格狀檢視"><i class="fa-solid fa-border-all"></i></button>
             </div>
+            <button class="btn-tool note-add" onclick="openNoteModal()">＋ 新增筆記</button>
         </div>
-
-        <div id="notes-view-container" class="notes-grid" style="flex:1; overflow-y:auto; padding-bottom:20px;"></div>
+        <div id="notes-view-container"></div>
+        <div id="note-actions" popover="manual"><button type="button" id="note-remove">刪除筆記</button></div>
     </div>
 
     <div id="note-modal" class="modal-overlay" style="display:none;">
