@@ -1,6 +1,6 @@
 # 手機雲端硬碟排版
 
-- 目前狀態：驗收通過，準備合併發佈，2026-12-03。下方各輪狀態為歷史紀錄。
+- 目前狀態：已完成正式發佈，2026-12-03。下方各輪狀態為歷史紀錄。
 - 使用者確認：精簡工具列、手機預設列表、保留縮小的網格、位置中文化。
 - 基準 main fb02438；分支 fix/mobile-drive-layout。
 - 範圍：Drive 前端版面與操作入口，不修改 Google 權限、後端 API、資料儲存或其他 App。
@@ -71,3 +71,11 @@
 
 - 使用者在詢問「v8 已測試通過，可以合併並部署到正式站嗎」後回覆「確認」。對應 v8 程式提交 7f1c48d，已授權合併與正式部署。
 - 發佈前資料備份：focusflow-20261203-110637.db，已驗證。
+
+## 正式發佈完成（2026-12-03）
+
+- main 合併提交 af14d53；正式映像 focusflow-drive:af14d53。直接合併，未建立 PR。
+- HTTPS /health/ready 回應 200，容器 healthy；線上 drive.css／drive.js 與本機內容相符。index.html、drive.html、routers/drive.py 的容器 SHA256 與合併提交一致。
+- 回復映像 focusflow-rollback:pre-drive-af14d53；部署設定備份 /home/wensheng/builds/mobile-ui-override.pre-af14d53.yaml。無資料庫遷移或依賴變更。
+- 已清理本機與遠端 fix/mobile-drive-layout 工作分支，保留合併歷史及驗收紀錄。
+- 未在真實 Google Drive 執行測試搬移；功能驗證使用隔離資料與示範預覽，正式寫入需由使用者實際操作。
