@@ -32,6 +32,21 @@ def test_drive_moves_to_trash(client, provider):
     provider.files().update.assert_called_once_with(fileId='file-1', body={'trashed': True})
     provider.files().delete.assert_not_called()
 
+def test_drive_folder_browsing_preserves_pagination(client, provider):
+    provider.files().list.return_value.execute.return_value = {
+        'files': [{'id': 'folder-51', 'name': '目的地', 'mimeType': 'application/vnd.google-apps.folder'}],
+        'nextPageToken': 'next-page',
+    }
+    response = client.get('/api/drive/files', params={'folder_id': 'parent-folder', 'file_type': 'folder', 'page_token': 'page-2'})
+    assert response.status_code == 200
+    assert response.json()['next_page_token'] == 'next-page'
+    assert response.json()['files'][0]['id'] == 'folder-51'
+    args = provider.files().list.call_args.kwargs
+    assert args['pageToken'] == 'page-2'
+    assert "'parent-folder' in parents" in args['q']
+    assert "mimeType = 'application/vnd.google-apps.folder'" in args['q']
+    assert 'nextPageToken' in args['fields']
+
 def test_drive_upload_limit_and_cleanup(client, provider, monkeypatch, tmp_path):
     from services import upload_service
     monkeypatch.setattr(upload_service, 'BASE_DIR', tmp_path)
