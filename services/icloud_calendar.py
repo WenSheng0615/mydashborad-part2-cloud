@@ -1,3 +1,5 @@
+import hashlib
+import json
 """Optional, owner-scoped, read-only iCloud calendar integration."""
 import os
 from datetime import date, datetime, timedelta
@@ -30,8 +32,13 @@ def read_events(owner, start, end):
                         zone = ZoneInfo(APP_TIMEZONE)
                         begins = begins.replace(tzinfo=zone) if begins.tzinfo is None else begins.astimezone(zone)
                         finishes = finishes.replace(tzinfo=zone) if finishes.tzinfo is None else finishes.astimezone(zone)
+                    uid = str(component.get("UID", ""))
+                    recurrence = component.get("RECURRENCE-ID")
+                    instance = recurrence.to_ical().decode() if recurrence else ""
+                    identity = json.dumps([username, str(getattr(calendar, "url", "")), uid, instance])
+                    label_key = "icloud:" + hashlib.sha256(identity.encode()).hexdigest() if uid else ""
                     events.append({"id": str(component.get("UID", "")),
-                                   "summary": str(component.get("SUMMARY", "(無標題)")),
+                                   "label_key": label_key, "summary": str(component.get("SUMMARY", "(無標題)")),
                                    "description": str(component.get("DESCRIPTION", "")),
                                    "start": begins.isoformat(), "end": finishes.isoformat(),
                                    "is_all_day": all_day, "source": "icloud", "read_only": True})
