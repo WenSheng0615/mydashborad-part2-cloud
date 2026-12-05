@@ -93,7 +93,7 @@ def start_oauth(request: Request, provider=None):
         
         res = JSONResponse({"status": "redirect", "url": url})
         browser_nonce = secrets.token_urlsafe(32)
-        _oauth_attempts[state] = {"browser": browser_nonce, "verifier": flow.code_verifier, "expires": now + OAUTH_TTL, "scopes":scopes, "provider":provider, "session_id":session.session_id if session else None, "owner":session.user_email if session else None, "return_account":request.query_params.get("return_to")=="account", "return_connections":request.query_params.get("return_to")=="connections", "login_generations":login_generations, "login_owner":session.user_email if session else None, "generation":connections.version(session.user_email,provider) if provider else None}
+        _oauth_attempts[state] = {"browser": browser_nonce, "verifier": flow.code_verifier, "expires": now + OAUTH_TTL, "scopes":scopes, "provider":provider, "session_id":session.session_id if session else None, "owner":session.user_email if session else None, "return_connections":request.query_params.get("return_to")=="connections", "login_generations":login_generations, "login_owner":session.user_email if session else None, "generation":connections.version(session.user_email,provider) if provider else None}
         res.set_cookie(key="oauth_browser", value=browser_nonce, httponly=True, max_age=OAUTH_TTL, samesite="lax", secure=IS_DEPLOYED)
         return res
     except Exception as e:
@@ -205,8 +205,9 @@ async def auth_callback(request: Request):
         if old_session_id:delete_session(old_session_id)
 
         redirect_url = f"/?guest_merged={merged_count}" if merged_count else "/"
-        if attempt.get("return_account"):redirect_url="/account"+(f"?guest_merged={merged_count}" if merged_count else "")
-        if attempt.get("return_connections"):redirect_url="/account#connections"
+        if (attempt.get("return_connections") and attempt.get("login_generations") is not None
+                and attempt.get("login_owner") == user_email):
+            redirect_url = "/account#connections"
         res = RedirectResponse(url=redirect_url)
         res.set_cookie(key="session_id", value=session_id, httponly=True, max_age=604800, samesite="lax", secure=IS_DEPLOYED)
         res.delete_cookie("code_verifier")

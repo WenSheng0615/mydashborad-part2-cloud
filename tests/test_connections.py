@@ -47,7 +47,7 @@ def test_combined_login_scopes_and_guest_content_merge(client,binding,db):
     client.get('/api/auth/login?return_to=account')
     scopes=auth.Flow.from_client_secrets_file.call_args.kwargs['scopes']
     assert scopes==auth.SCOPES+list(service.GOOGLE_SCOPES.values())
-    result=callback(client);assert result.status_code==307 and result.headers['location'].startswith('/account')
+    result=callback(client);assert result.status_code==307 and result.headers['location'].startswith('/?guest_merged=')
     assert get_session_info(client.cookies.get('session_id')).token_json=='{}'
     assert client.get('/api/workspaces').json()[0]['id']==space['id']
     assert client.get('/api/workspaces/'+space['id']+'/projects/'+project['id']+'/tasks').json()[0]['title']=='Keep task'
@@ -217,7 +217,7 @@ def test_combined_login_saves_four_actual_grants_encrypted(client,binding,db):
     grant(binding[0],service.GOOGLE_SCOPES)
     client.get('/api/auth/login?return_to=connections')
     response=callback(client)
-    assert response.status_code==307 and response.headers['location']=='/account#connections'
+    assert response.status_code==307 and response.headers['location']=='/'
     session=get_session_info(client.cookies.get('session_id'))
     assert session.token_json=='{}'
     with db() as d:
@@ -303,3 +303,9 @@ def test_provider_check_does_not_report_disconnected_token_as_connected(alice,mo
         return dict(provider='Google Tasks',status='connected',message='OK')
     monkeypatch.setattr('services.module_connections.check_google',disconnected)
     assert alice.post('/api/connections/tasks/check').json()['status']=='not_connected'
+
+def test_account_login_then_reconnect_destinations(client, binding):
+    client.get('/api/auth/login?return_to=account')
+    assert callback(client).headers['location'] == '/'
+    client.get('/api/auth/login?return_to=connections')
+    assert callback(client).headers['location'] == '/account#connections'
