@@ -8,31 +8,60 @@ let practiceAnswered = false;
 let practiceWrongQuestions = [];
 
 // ── 初始化 ──
+const mobileQuiz = matchMedia('(max-width:768px)');
+const quizLayout = document.querySelector('#view-quiz .quiz-layout');
+let bankScroll = 0;
+let questionRequest = 0;
+
+function quizPage(page) {
+    const sidebar = quizLayout.querySelector('.quiz-sidebar');
+    if (page !== 'banks' && quizLayout.dataset.page === 'banks') bankScroll = sidebar.scrollTop;
+    quizLayout.dataset.page = page;
+    if (page === 'banks') sidebar.scrollTop = bankScroll;
+    else if (mobileQuiz.matches) quizLayout.querySelector('.quiz-back').focus({preventScroll:true});
+}
+
+function returnToBanks() {
+    const id = currentBankId;
+    const history = historyPanelOpen;
+    if (history) toggleHistoryPanel();
+    resetMain();
+    renderBanks();
+    const item = Array.from(document.querySelectorAll('.bank-open')).find(button=>button.dataset.bank===id);
+    (history ? document.getElementById('btn-history') : item)?.focus({preventScroll:true});
+}
+
 async function initQuiz() {
+    if (mobileQuiz.matches) returnToBanks();
     await loadBanks();
 }
 
 // ── 題庫 ──
 async function loadBanks() {
-    const res = await fetch('/api/quiz/banks');
-    const data = await res.json();
-    quizBanks = data.banks || [];
-    renderBanks();
+    const el = document.getElementById('quiz-bank-list');
+    try {
+        const data = await FlowUI.request('/api/quiz/banks');
+        quizBanks = data.banks || [];
+        renderBanks();
+    } catch (error) {
+        el.innerHTML='<button onclick="loadBanks()">題庫載入失敗，重新載入</button>';
+    }
 }
 
 function renderBanks() {
     const el = document.getElementById('quiz-bank-list');
+    quizLayout.classList.toggle('no-banks',!quizBanks.length);
     if (!quizBanks.length) {
-        el.innerHTML = '<div style="font-size:0.8rem;color:var(--text-sub);text-align:center;margin-top:20px;">尚無題庫</div>';
+        el.innerHTML = '<div style="font-size:0.8rem;color:var(--text-sub);text-align:center;margin-top:20px;" class="quiz-desktop-empty">尚無題庫</div><button class="quiz-first" onclick="openBankModal()">＋ 建立第一個題庫</button>';
         return;
     }
     el.innerHTML = quizBanks.map(b => `
         <div class="quiz-bank-card ${b.id === currentBankId ? 'selected' : ''}" onclick="selectBank('${b.id}')">
             <div class="bank-card-actions">
-                <button class="bank-edit" onclick="editBankPrompt(event,'${b.id}')"><i class="fa-solid fa-pen"></i></button>
-                <button class="bank-del" onclick="deleteBank(event,'${b.id}')"><i class="fa-solid fa-trash"></i></button>
+                <button class="bank-edit" aria-label="編輯題庫" onclick="editBankPrompt(event,'${b.id}')"><i class="fa-solid fa-pen"></i></button>
+                <button class="bank-del" aria-label="刪除題庫" onclick="deleteBank(event,'${b.id}')"><i class="fa-solid fa-trash"></i></button>
             </div>
-            <div class="bank-name">${escHtml(b.name)}</div>
+            <button class="bank-name bank-open" data-bank="${b.id}">${escHtml(b.name)}</button>
             <div class="bank-meta">${b.count} 題${b.description ? ' · ' + escHtml(b.description) : ''}</div>
         </div>
     `).join('');
@@ -141,6 +170,8 @@ async function deleteBank(e, bankId) {
 }
 
 function resetMain() {
+    if (!historyPanelOpen) quizPage('banks');
+    questionRequest++;
     currentBankId = null;
     document.getElementById('quiz-current-bank-name').textContent = '請選擇題庫';
     document.getElementById('btn-quiz-assess').style.display = 'none';
@@ -157,6 +188,7 @@ async function selectBank(bankId) {
         document.getElementById('btn-history').style.color = 'var(--text-sub)';
     }
     if (currentBankId === bankId) { resetMain(); return; }
+    quizPage('questions');
     currentBankId = bankId;
     renderBanks();
     const bank = quizBanks.find(b => b.id === bankId);
@@ -168,10 +200,21 @@ async function selectBank(bankId) {
 let currentQuestions = [];
 
 async function loadQuestions(bankId) {
-    const res = await fetch(`/api/quiz/questions?bank_id=${bankId}`);
-    const data = await res.json();
-    currentQuestions = data.questions || [];
-    renderQuestions(currentQuestions);
+    const version = ++questionRequest;
+    const el = document.getElementById('quiz-questions-container');
+    const assess = document.getElementById('btn-quiz-assess');
+    assess.disabled = true;
+    currentQuestions = [];
+    el.textContent='讀取題目中…';
+    try {
+        const data = await FlowUI.request('/api/quiz/questions?bank_id='+encodeURIComponent(bankId));
+        if (version !== questionRequest || currentBankId !== bankId) return;
+        currentQuestions = data.questions || [];
+        assess.disabled = !currentQuestions.length;
+        renderQuestions(currentQuestions);
+    } catch (error) {
+        if (version === questionRequest) el.innerHTML='<button onclick="loadQuestions(currentBankId)">題目載入失敗，重新載入</button>';
+    }
 }
 
 function renderQuestions(questions) {
@@ -186,8 +229,8 @@ function renderQuestions(questions) {
                 <div class="quiz-q-content"><span style="color:var(--text-sub);margin-right:6px;">Q${i+1}.</span>${escHtml(q.content)}</div>
                 ${q.tag ? `<span class="quiz-q-tag-badge"><i class="fa-solid fa-tag"></i>${escHtml(q.tag)}</span>` : ''}
                 <span class="quiz-q-type-badge">${q.type === 'single' ? '單選' : '複選'}</span>
-                <button class="quiz-q-edit" onclick="editQuestion('${q.id}')"><i class="fa-solid fa-pen"></i></button>
-                <button class="quiz-q-del" onclick="deleteQuestion('${q.id}')"><i class="fa-solid fa-trash"></i></button>
+                <button class="quiz-q-edit" aria-label="編輯題目" onclick="editQuestion('${q.id}')"><i class="fa-solid fa-pen"></i></button>
+                <button class="quiz-q-del" aria-label="刪除題目" onclick="deleteQuestion('${q.id}')"><i class="fa-solid fa-trash"></i></button>
             </div>
             <div class="quiz-q-options">
                 ${q.options.map(o => `
@@ -932,6 +975,7 @@ let historySelectedId = null;
 let _historyDetailData = null;
 
 function toggleHistoryPanel() {
+    quizPage(historyPanelOpen ? (currentBankId ? 'questions' : 'banks') : 'history');
     if (historyPanelOpen) {
         // 關閉歷史、恢復原本狀態
         historyPanelOpen = false;

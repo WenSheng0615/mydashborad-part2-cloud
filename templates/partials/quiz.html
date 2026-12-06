@@ -1,18 +1,18 @@
 <div id="view-quiz" class="app-view">
     <div class="app-header">
-        <h1 class="app-title"><i class="fa-solid fa-graduation-cap"></i> Quiz</h1>
+        <h1 class="app-title"><i class="fa-solid fa-graduation-cap"></i> 題庫</h1>
         <div class="user-placeholder"></div>
     </div>
 
-    <div class="quiz-layout">
+    <div class="quiz-layout" data-page="banks">
         <!-- 左欄：題庫 -->
         <div class="quiz-sidebar">
             <div style="display:flex;gap:8px;">
-                <button class="btn-tool" style="flex:1;background:var(--accent);color:white;border-radius:12px;height:40px;white-space:nowrap;" onclick="openBankModal()">
+                <button id="quiz-new-bank" class="btn-tool" style="flex:1;background:var(--accent);color:white;border-radius:12px;height:40px;white-space:nowrap;" onclick="openBankModal()">
                     <i class="fa-solid fa-plus"></i> 新增題庫
                 </button>
                 <button id="btn-history" class="btn-tool" style="flex:1;border-radius:12px;height:40px;background:var(--input-bg);color:var(--text-sub);white-space:nowrap;" onclick="toggleHistoryPanel()">
-                    <i class="fa-solid fa-clock-rotate-left"></i> 歷史
+                    <i class="fa-solid fa-clock-rotate-left"></i> 答題歷史
                 </button>
             </div>
             <div id="quiz-bank-list"></div>
@@ -20,9 +20,11 @@
 
         <!-- 右欄：題目 -->
         <div class="quiz-main">
+            <button class="quiz-back" onclick="returnToBanks()">‹ 返回題庫</button>
             <div class="quiz-toolbar">
                 <span class="quiz-toolbar-title" id="quiz-current-bank-name">請選擇題庫</span>
                 <div class="quiz-toolbar-btns">
+                    <button class="btn-tool quiz-add-question" onclick="openAddQuestionModal()">＋ 題目</button>
                     <button class="btn-tool" id="btn-quiz-assess" onclick="openAssessModal()" style="display:none;background:var(--accent);color:white;" title="評測">
                         <i class="fa-solid fa-play"></i> 評測
                     </button>
