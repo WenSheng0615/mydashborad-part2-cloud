@@ -1,3 +1,33 @@
+let editingEvent = null;
+let monthExpanded = false;
+const mobileCal = matchMedia('(max-width:768px)');
+function shiftDay(day,n) {
+    const d = new Date(day+'T12:00:00');
+    d.setDate(d.getDate()+n);
+    return d.toLocaleDateString('en-CA');
+}
+function showWeek() {
+    const cells = [...document.querySelectorAll('#calendar-grid .day-cell')];
+    const index = cells.findIndex(c=>c.id==='date-'+selectedDateStr);
+    cells.forEach((c,i)=>c.classList.toggle('other-week', !monthExpanded && Math.floor(i/7)!==Math.floor(index/7)));
+    const toggle = document.getElementById('week-toggle');
+    toggle.textContent = monthExpanded ? '收合至本週' : '展開整月';
+    toggle.setAttribute('aria-expanded',String(monthExpanded));
+}
+function stepCalendar(delta) {
+    if (!mobileCal.matches || monthExpanded) return changeMonth(delta);
+    const d = new Date(selectedDateStr+'T12:00:00');
+    // At month boundaries, visit both partial rows.
+    d.setDate(d.getDate() + (delta>0 ? 7-d.getDay() : -1-d.getDay()));
+    if (d.getMonth()!==currentDate.getMonth()) {
+        d.setTime(new Date(currentDate.getFullYear(),currentDate.getMonth()+(delta>0?1:0),delta>0?1:0).getTime());
+    }
+    selectedDateStr=d.toLocaleDateString('en-CA');
+    if (d.getMonth()===currentDate.getMonth()) return selectDate(selectedDateStr);
+    currentDate=d;
+    currentMonthEvents=[];
+    initCalendar();
+}
 let currentDate = new Date();
 let currentMonthEvents = [];
 let calendarRequest = 0;
@@ -14,6 +44,7 @@ async function initCalendar() {
     // 確保回到今天時更新變數
     if (!selectedDateStr) selectedDateStr = new Date().toLocaleDateString('en-CA');
     renderCalendar();
+    selectDate(selectedDateStr);
     await fetchEvents();
 }
 
@@ -95,7 +126,7 @@ async function fetchEvents() {
             ...(icloud.status === 'fulfilled' ? icloud.value.events || [] : [])
         ]};
         document.getElementById('calendar-source-status').textContent =
-            `Google：${google.status === 'fulfilled' ? '已載入' : google.reason?.connectionRequired ? '尚未連接／需重新授權' : '讀取失敗'} · iCloud：${icloud.status !== 'fulfilled' ? '讀取失敗' : icloud.value.status === 'connected' ? '已載入（唯讀）' : '尚未連線'}`;
+            `Google：${google.status === 'fulfilled' ? '已載入' : google.reason?.connectionRequired ? '尚未連接／需重新授權' : '讀取失敗'} · iCloud：${icloud.status !== 'fulfilled' ? '讀取失敗' : icloud.value.status === 'connected' ? '已載入' : '尚未連線'}`;
         if(google.status!=='fulfilled' && google.reason?.connectionRequired){const link=FlowUI.node('a',' 管理服務連線 →');link.href='/account#connections';document.getElementById('calendar-source-status').append(link);}
 
 
@@ -116,6 +147,7 @@ async function fetchEvents() {
 
 function selectDate(dateStr) {
     selectedDateStr = dateStr;
+    showWeek();
     document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('selected'));
     const cell = document.getElementById(`date-${dateStr}`);
     if (cell) cell.classList.add('selected');
@@ -142,9 +174,11 @@ function selectDate(dateStr) {
             edit.onclick = () => openEventModal('edit', encodeURIComponent(JSON.stringify(e)));
             const remove = FlowUI.node('button', '刪除', 'event-action-btn del');
             remove.onclick = () => deleteEvent(e.id);
-            if (!e.read_only) actions.append(edit, remove);
-            card.append(FlowUI.node('div', `${e.source === 'icloud' ? 'iCloud · 唯讀' : 'Google'} · ${time}`, 'event-time'), FlowUI.node('div', e.summary, 'event-title'), actions);
-            if (e.label_key && calendarLabels) attachEventLabel(card, e);
+            if (!e.read_only) actions.append(edit);
+            if (e.source === "google" && !e.read_only) actions.append(remove);
+            card.append(FlowUI.node('div', `${e.source === 'icloud' ? (e.read_only ? 'iCloud · 唯讀' : 'iCloud') : 'Google'} · ${time}`, 'event-time'), FlowUI.node('div', e.summary, 'event-title'), actions);
+            if (e.location) actions.before(FlowUI.node("div", e.location, "event-location"));
+            if (e.label_key && calendarLabels) attachEventLabel(actions, e);
             list.append(card);
         });
     }
@@ -153,6 +187,10 @@ function selectDate(dateStr) {
 // === Modal & CRUD ===
 function openEventModal(mode, dataStr = null) {
     const modal = document.getElementById('event-modal');
+    editingEvent = dataStr ? JSON.parse(decodeURIComponent(dataStr)) : null;
+    document.getElementById('evt-location').value = editingEvent?.location || '';
+    document.getElementById('evt-error').textContent='';
+    document.getElementById('evt-source').textContent = editingEvent?.source==='icloud' ? '儲存至 iCloud' : '儲存至 Google';
     const title = document.getElementById('event-modal-title');
 
     document.getElementById('evt-id').value = "";
@@ -169,7 +207,7 @@ function openEventModal(mode, dataStr = null) {
         document.getElementById('evt-all-day').checked = false;
     } else if (mode === 'edit' && dataStr) {
         title.innerText = "編輯行程";
-        const evt = JSON.parse(decodeURIComponent(dataStr));
+        const evt = editingEvent;
         document.getElementById('evt-id').value = evt.id;
         document.getElementById('evt-summary').value = evt.summary;
         document.getElementById('evt-desc').value = evt.description || "";
@@ -177,7 +215,7 @@ function openEventModal(mode, dataStr = null) {
         if (evt.is_all_day) {
             document.getElementById('evt-all-day').checked = true;
             document.getElementById('evt-start-date').value = evt.start;
-            document.getElementById('evt-end-date').value = evt.end;
+            document.getElementById('evt-end-date').value = shiftDay(evt.end,-1);
         } else {
             document.getElementById('evt-all-day').checked = false;
             document.getElementById('evt-start-date').value = evt.start.split('T')[0];
@@ -215,7 +253,9 @@ async function submitEvent() {
     fd.append('summary', summary);
     fd.append('description', desc);
     fd.append('start_date', sDate);
-    fd.append('end_date', eDate);
+    fd.append('end_date', allDay && eDate ? shiftDay(eDate,1) : eDate);
+    fd.append('location',document.getElementById('evt-location').value);
+    fd.append('include_location','true');
     fd.append('start_time', sTime);
     fd.append('end_time', eTime);
     fd.append('is_all_day', allDay);
@@ -223,6 +263,11 @@ async function submitEvent() {
     let url = '/api/calendar/add';
     if (id) {
         url = '/api/calendar/update';
+        if (editingEvent?.source==='icloud') {
+            url='/api/calendar/icloud/update';
+            fd.append('version',editingEvent.version);
+            fd.append('event_key',editingEvent.label_key);
+        }
         fd.append('event_id', id);
     }
 
@@ -234,9 +279,11 @@ async function submitEvent() {
     try {
         await FlowUI.request(url, { method: 'POST', body: fd });
         closeEventModal();
+        selectedDateStr=sDate;
+        currentDate=new Date(sDate+'T12:00:00');
         currentMonthEvents = [];
-        fetchEvents();
-    } catch (e) { FlowUI.error(e); }
+        await initCalendar();
+    } catch (e) { document.getElementById('evt-error').textContent=e.message; }
     finally { btn.innerText = oldText; btn.disabled = false; }
 }
 
@@ -262,7 +309,7 @@ function attachEventLabel(card, event) {
     trigger.dataset.key = key;
     trigger.setAttribute('aria-label', event.summary + '的標籤：' + (label?.name || '未分類'));
     trigger.append(label ? labelChip(label) : '＋ 標籤');
-    if (label) card.style.setProperty('border-left-color', label.hex_color, 'important');
+    if (label) card.closest('.event-card').style.setProperty('border-left-color', label.hex_color, 'important');
     const panel = FlowUI.node('div', null, 'calendar-label-menu');
     panel.popover = 'auto';
     trigger.popoverTargetElement = panel;

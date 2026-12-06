@@ -1,7 +1,7 @@
 /* Account and service authorization have independent server-side boundaries. */
 const $=id=>document.getElementById(id);
 const names={calendar:'Google Calendar',drive:'Google Drive',tasks:'Google Tasks',youtube:'YouTube',icloud:'iCloud Calendar'};
-const descriptions={calendar:'讀取、新增及修改 Google 行程。',drive:'瀏覽、上傳及管理 Google 雲端檔案。',tasks:'讀取、新增及修改 Google 待辦。',youtube:'搜尋音樂、讀取自己的歌單，不開放歌單寫入。',icloud:'透過私密 CalDAV 唯讀顯示行程。'};
+const descriptions={calendar:'讀取、新增及修改 Google 行程。',drive:'瀏覽、上傳及管理 Google 雲端檔案。',tasks:'讀取、新增及修改 Google 待辦。',youtube:'搜尋音樂、讀取自己的歌單，不開放歌單寫入。',icloud:'讀取 iCloud 行程，並同步個人單次行程的編輯。'};
 let identity=null,connections=[],returnFocus=null,submitAction=null,loadEpoch=0;
 const checking=new Set();
 function esc(value){const node=document.createElement('span');node.textContent=String(value||'');return node.innerHTML;}
