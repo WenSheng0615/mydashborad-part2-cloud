@@ -1,6 +1,12 @@
 let currentDate = new Date();
 let currentMonthEvents = [];
 let calendarRequest = 0;
+let calendarLabels = null;
+let labelRevision = 0;
+let calendarBusy = false;
+function eventLabel(e) {
+    return calendarLabels?.labels.find(l => l.id === calendarLabels.assignments[e.label_key]);
+}
 // ★ 初始化預設選中今天 ★
 let selectedDateStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 
@@ -49,7 +55,16 @@ function renderCalendar() {
         let dotsHtml = '';
         if (dayEvents.length > 0) {
             const count = Math.min(dayEvents.length, 3);
-            for (let k = 0; k < count; k++) dotsHtml += `<div class="event-dot"></div>`;
+            for (const item of dayEvents.slice(0, count)) {
+                const dot = document.createElement('div');
+                dot.className = 'event-dot';
+                const label = eventLabel(item);
+                if (label) {
+                    dot.style.setProperty('background', label.hex_color, 'important');
+                    dot.title = label.name;
+                }
+                dotsHtml += dot.outerHTML;
+            }
         }
 
         grid.innerHTML += `
@@ -66,12 +81,15 @@ async function fetchEvents() {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth() + 1;
     try {
+        const revision = labelRevision;
         const results = await Promise.allSettled([
             FlowUI.request(`/api/calendar/events?year=${year}&month=${month}`),
-            FlowUI.request(`/api/calendar/icloud/events?year=${year}&month=${month}`)
+            FlowUI.request(`/api/calendar/icloud/events?year=${year}&month=${month}`),
+            FlowUI.request("/api/calendar/labels")
         ]);
         if (requestId !== calendarRequest) return;
-        const [google, icloud] = results;
+        const [google, icloud, labels] = results;
+        if (revision === labelRevision) calendarLabels = labels.value || null;
         const data = {events: [
             ...(google.status === 'fulfilled' ? (google.value.events || []).map(e => ({...e, source: 'google'})) : []),
             ...(icloud.status === 'fulfilled' ? icloud.value.events || [] : [])
@@ -88,6 +106,7 @@ async function fetchEvents() {
 
         if (data.error) return;
         currentMonthEvents = data.events || [];
+        if (!calendarLabels && currentMonthEvents.length) document.getElementById('calendar-source-status').append(' · 標籤讀取失敗，請重新整理');
 
         renderCalendar(); // 重繪紅點
         if (document.getElementById(`date-${selectedDateStr}`)) selectDate(selectedDateStr);
@@ -125,6 +144,7 @@ function selectDate(dateStr) {
             remove.onclick = () => deleteEvent(e.id);
             if (!e.read_only) actions.append(edit, remove);
             card.append(FlowUI.node('div', `${e.source === 'icloud' ? 'iCloud · 唯讀' : 'Google'} · ${time}`, 'event-time'), FlowUI.node('div', e.summary, 'event-title'), actions);
+            if (e.label_key && calendarLabels) attachEventLabel(card, e);
             list.append(card);
         });
     }
@@ -234,4 +254,74 @@ function goToToday() {
     currentDate = new Date();
     selectedDateStr = currentDate.toLocaleDateString('en-CA');
     initCalendar();
+}
+function attachEventLabel(card, event) {
+    const key = event.label_key;
+    const label = eventLabel(event);
+    const trigger = FlowUI.node('button', null, 'calendar-label-trigger');
+    trigger.dataset.key = key;
+    trigger.setAttribute('aria-label', event.summary + '的標籤：' + (label?.name || '未分類'));
+    trigger.append(label ? labelChip(label) : '＋ 標籤');
+    if (label) card.style.setProperty('border-left-color', label.hex_color, 'important');
+    const panel = FlowUI.node('div', null, 'calendar-label-menu');
+    panel.popover = 'auto';
+    trigger.popoverTargetElement = panel;
+    card.append(trigger, panel);
+    const focus = () => Array.from(document.querySelectorAll('.calendar-label-trigger'))
+        .find(btn => btn.dataset.key === key)?.focus({preventScroll:true});
+    async function write(endpoint, form) {
+        if (calendarBusy) throw new Error('正在儲存，請稍後再試');
+        calendarBusy = true;
+        const state = calendarLabels;
+        try {
+            const result = await FlowUI.request('/api/calendar/'+endpoint, {method:'POST',body:form});
+            const latest = calendarLabels || state;
+            if (endpoint === 'labels') latest.labels = [...latest.labels.filter(l => l.id !== result.id),result];
+            if (form.has('event_key')) latest.assignments[key] = result.id || form.get('label_id');
+            calendarLabels = latest;
+            labelRevision++;
+            renderCalendar();
+            selectDate(selectedDateStr);
+        } finally { calendarBusy = false; }
+    }
+    function editor(row) {
+        panel.hidePopover();
+        editLabel(row, form => {
+            if (!row) form.append('event_key',key);
+            return write('labels',form);
+        }, focus);
+    }
+    async function choose(id) {
+        const form = new FormData();
+        form.append('event_key',key);
+        form.append('label_id',id);
+        panel.hidePopover();
+        try { await write('assignment',form); focus(); }
+        catch(error) { FlowUI.error(error); }
+    }
+    function button(content, click) {
+        const btn = document.createElement('button');
+        btn.append(content);
+        btn.onclick = click;
+        return btn;
+    }
+    panel.onbeforetoggle = e => {
+        if (e.newState !== 'open') return;
+        panel.replaceChildren(button('＋ 新增標籤', () => editor(null)));
+        for (const row of calendarLabels.labels) {
+            const line = FlowUI.node('div',null,'label-row');
+            const edit = button('編輯',()=>editor(row));
+            edit.setAttribute('aria-label','編輯標籤：'+row.name);
+            const option = button(labelChip(row),()=>choose(row.id));
+            option.setAttribute('aria-pressed',String(row.id === label?.id));
+            line.append(option,edit);
+            panel.append(line);
+        }
+        if (label) panel.append(button('移除行程標籤',()=>choose('')));
+        const rect = trigger.getBoundingClientRect();
+        const above = rect.top > innerHeight - rect.bottom && innerHeight - rect.bottom < 240;
+        panel.style.left = Math.max(8,Math.min(rect.left,innerWidth-232))+'px';
+        panel.style.top = above ? 'auto' : rect.bottom+4+'px';
+        panel.style.bottom = above ? innerHeight-rect.top+4+'px' : 'auto';
+    };
 }

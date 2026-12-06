@@ -113,3 +113,18 @@ class QuizOption(Base):
     question_id = Column(String, index=True)
     text = Column(String)
     is_correct = Column(Boolean, default=False)
+
+
+class CalendarLabel(Base):
+    __tablename__ = "calendar_labels"
+    id = Column(String, primary_key=True)
+    user_email = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    hex_color = Column(String(7), nullable=False)
+
+
+class EventLabel(Base):
+    __tablename__ = "event_labels"
+    user_email = Column(String, primary_key=True)
+    event_key = Column(String, primary_key=True)
+    label_id = Column(String, ForeignKey("calendar_labels.id"), nullable=False)

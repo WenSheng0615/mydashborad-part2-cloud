@@ -201,7 +201,12 @@ document.addEventListener('pointerdown', event => {
 labelOptions.onkeydown = event => {
     if (event.key === 'Escape') { closeLabelOptions(); labelTrigger.focus(); }
 };
-function editLabel(label) {
+let labelWriter;
+let labelFocus;
+function editLabel(label, writer = saveNoteLabel, focus = () => labelTrigger.focus()) {
+    labelWriter = writer;
+    labelFocus = focus;
+    labelEl("label-error").textContent = "";
     closeLabelOptions();
     labelEditingId = label?.id || '';
     labelEl('label-heading').textContent = label ? '編輯共用標籤' : '新增標籤';
@@ -257,7 +262,14 @@ labelEl('label-name').oninput = paintPicker;
 labelEl('label-hex').oninput = readHex;
 labelEl('label-hue').oninput = writeHex;
 labelEl('label-cancel').onclick = () => labelDialog.close();
-labelDialog.onclose = () => labelTrigger.focus();
+async function saveNoteLabel(form) {
+    const saved = await FlowUI.request('/api/notes/labels', {method:'POST',body:form});
+    noteLabels = [...noteLabels.filter(row => row.id !== saved.id), saved];
+    selectNoteLabel(saved.id);
+    renderNotes();
+}
+labelDialog.onclose = () => labelFocus?.();
+labelDialog.oncancel = event => { if (labelEl("label-save").disabled) event.preventDefault(); };
 labelEl('label-form').onsubmit = async event => {
     event.preventDefault();
     const button = labelEl('label-save');
@@ -266,13 +278,10 @@ labelEl('label-form').onsubmit = async event => {
     form.append('name', labelEl('label-name').value.trim());
     form.append('hex_color', labelEl('label-hex').value);
     if (labelEditingId) form.append('label_id', labelEditingId);
-    button.disabled = true;
+    labelEl("label-cancel").disabled = button.disabled = true;
     try {
-        const saved = await FlowUI.request('/api/notes/labels', {method:'POST',body:form});
-        noteLabels = [...noteLabels.filter(row => row.id !== saved.id), saved];
-        selectNoteLabel(saved.id);
-        renderNotes();
+        await labelWriter(form);
         labelDialog.close();
-    } catch (error) { FlowUI.error(error); }
-    finally { button.disabled = false; }
+    } catch (error) { labelEl("label-error").textContent = error.message; }
+    finally { labelEl("label-cancel").disabled = button.disabled = false; }
 };

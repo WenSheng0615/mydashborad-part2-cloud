@@ -1,3 +1,8 @@
+import uuid
+from database import get_db
+from models.legacy import CalendarLabel, EventLabel
+from routers.notes import owner, label_data
+from sqlalchemy.dialects.sqlite import insert
 from datetime import datetime, date
 from fastapi import APIRouter, Form, Request, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -40,7 +45,7 @@ def get_events(request: Request, year: int, month: int):
             start = e['start'].get('dateTime', e['start'].get('date'))
             end = e['end'].get('dateTime', e['end'].get('date'))
             formatted.append({
-                'id': e['id'],
+                'id': e['id'], 'label_key': 'google:' + e['id'],
                 'summary': e.get('summary', '(無標題)'),
                 'description': e.get('description', ''),
                 'start': start,
@@ -116,3 +121,64 @@ def icloud_events(request: Request, year: int = Query(ge=1970, le=9998), month: 
         return read_events(session.user_email, start, end)
     except Exception:
         return JSONResponse({"error": "iCloud 暫時無法讀取，請檢查連線設定或稍後重試"}, 502)
+
+
+def calendar_owner(request):
+    user = owner(request)
+    if user.endswith("@focusflow.local"):
+        raise HTTPException(403, "請先登入正式帳號")
+    return user
+
+
+@router.get("/labels")
+def get_labels(request: Request):
+    user = calendar_owner(request)
+    with get_db() as db:
+        labels = db.query(CalendarLabel).filter_by(user_email=user).order_by(CalendarLabel.name)
+        assignments = db.query(EventLabel).filter_by(user_email=user)
+        return {"labels": [label_data(row) for row in labels],
+                "assignments": {row.event_key: row.label_id for row in assignments}}
+
+
+def owned_calendar_label(db, user, label_id):
+    row = db.query(CalendarLabel).filter_by(id=label_id, user_email=user).first()
+    if row is None:
+        raise HTTPException(404, "找不到日曆標籤")
+    return row
+
+
+def assign(db, user, event_key, label_id):
+    if not label_id:
+        db.query(EventLabel).filter_by(user_email=user, event_key=event_key).delete()
+        return
+    query = insert(EventLabel).values(user_email=user, event_key=event_key, label_id=label_id)
+    db.execute(query.on_conflict_do_update(index_elements=["user_email","event_key"], set_={"label_id": label_id}))
+
+
+@router.post("/labels")
+def save_label(request: Request, name: str = Form(...,max_length=40),
+               hex_color: str = Form(...,pattern="^#[a-fA-F0-9]{6}$"),
+               label_id: str = Form(""), event_key: str = Form("",max_length=2048)):
+    user = calendar_owner(request)
+    if not name.strip():
+        raise HTTPException(422,"請輸入標籤名稱")
+    with get_db() as db:
+        row = owned_calendar_label(db,user,label_id) if label_id else CalendarLabel(id=str(uuid.uuid4()),user_email=user)
+        row.name, row.hex_color = name.strip(), hex_color.upper()
+        db.add(row)
+        db.flush()
+        if event_key:
+            assign(db,user,event_key,row.id)
+        db.commit()
+        return label_data(row)
+
+
+@router.post("/assignment")
+def set_assignment(request: Request, event_key: str = Form(...,max_length=2048), label_id: str = Form("")):
+    user = calendar_owner(request)
+    with get_db() as db:
+        if label_id:
+            owned_calendar_label(db,user,label_id)
+        assign(db,user,event_key,label_id)
+        db.commit()
+        return {"status":"success"}

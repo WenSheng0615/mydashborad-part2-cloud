@@ -222,3 +222,10 @@
  .day-cell { padding: 3px; min-height: 58px; }
  .calendar-sidebar { flex: none; min-height: 200px; }
 }
+
+.calendar-label-trigger,.calendar-label-menu button { font:inherit; min-height:44px; border:0; border-radius:8px; padding:6px 10px; color:var(--text-main); cursor:pointer; }
+.calendar-label-trigger { background:var(--card-bg); margin-top:6px; max-width:100%; }
+.calendar-label-menu { box-sizing:border-box; inset:auto; margin:0; width:min(224px,90vw); max-height:min(230px,40dvh); overflow:auto; background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; box-shadow:0 6px 20px #0002; }
+.calendar-label-menu button { text-align:start; background:transparent; }
+.calendar-label-menu button[aria-pressed=true] { background:var(--input-bg); }
+#calendar-grid .event-dot { box-shadow:0 0 0 1px var(--text-sub); }
