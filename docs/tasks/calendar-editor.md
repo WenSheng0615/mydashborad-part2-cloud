@@ -1,5 +1,6 @@
 # 日曆精簡版與行程編輯
-2026-12-06 待驗收。手機預設選取日期所在的月曆列，可展開整月，跨月週分兩段。新增行程存 Google，支援地點。個人單次 iCloud 行程支援條件式更新，重複及邀請行程維持唯讀。
-預覽 https://homecloud.tailea7aa9.ts.net/static/previews/calendar-editor-v1.html 使用分頁示範資料。
-12 項測試通過，兩種瀏覽器引擎驗證 320、390、1100px 版面、地點新增與更新。iCloud 寫回與衝突處理使用模擬服務，待正式環境以測試行程確認 Apple 端結果。
-v2 待驗收。行程操作整合至 ⋯，標籤在同一選單內切換，依來源顯示可用操作。Chromium 和 WebKit 於 320、390、1100px 驗證。https://homecloud.tailea7aa9.ts.net/static/previews/calendar-editor-v2.html
+
+2026-12-06 使用者驗收 v2（8630c33）通過。合併 main，正式部署 5642d80，工作分支已清理。
+手機預設週檢視，可展開整月。行程卡以 ⋯ 整合編輯、標籤及 Google 刪除。新增行程存 Google，支援地點。個人單次 iCloud 行程支援條件式更新，重複及邀請行程維持唯讀。
+12 項相關測試通過，兩種瀏覽器引擎驗證 320、390、1100px 操作。iCloud 寫回與衝突處理使用模擬服務，Apple 裝置同步尚待實測。
+已核對容器內變更檔案、正式首頁欄位、線上資源及服務健康。已驗證備份 focusflow-20261206-142636.db，保留回復映像 focusflow-rollback:pre-editor-5642d80。
