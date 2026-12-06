@@ -169,16 +169,9 @@ function selectDate(dateStr) {
         events.forEach(e => {
             const card = FlowUI.node('div', null, 'event-card');
             const time = e.is_all_day ? '全天' : `${new Date(e.start).toLocaleTimeString('zh-TW')} – ${new Date(e.end).toLocaleTimeString('zh-TW')}`;
-            const actions = FlowUI.node('div', null, 'event-actions');
-            const edit = FlowUI.node('button', '編輯', 'event-action-btn');
-            edit.onclick = () => openEventModal('edit', encodeURIComponent(JSON.stringify(e)));
-            const remove = FlowUI.node('button', '刪除', 'event-action-btn del');
-            remove.onclick = () => deleteEvent(e.id);
-            if (!e.read_only) actions.append(edit);
-            if (e.source === "google" && !e.read_only) actions.append(remove);
-            card.append(FlowUI.node('div', `${e.source === 'icloud' ? (e.read_only ? 'iCloud · 唯讀' : 'iCloud') : 'Google'} · ${time}`, 'event-time'), FlowUI.node('div', e.summary, 'event-title'), actions);
-            if (e.location) actions.before(FlowUI.node("div", e.location, "event-location"));
-            if (e.label_key && calendarLabels) attachEventLabel(actions, e);
+            card.append(FlowUI.node('div', `${e.source === 'icloud' ? (e.read_only ? 'iCloud · 唯讀' : 'iCloud') : 'Google'} · ${time}`, 'event-time'), FlowUI.node('div', e.summary, 'event-title'));
+            if (e.location) card.append(FlowUI.node("div", e.location, "event-location"));
+            attachEventActions(card, e);
             list.append(card);
         });
     }
@@ -302,19 +295,23 @@ function goToToday() {
     selectedDateStr = currentDate.toLocaleDateString('en-CA');
     initCalendar();
 }
-function attachEventLabel(card, event) {
+function attachEventActions(card, event) {
     const key = event.label_key;
+    const canLabel = key && calendarLabels;
+    if (event.read_only && !canLabel) return;
     const label = eventLabel(event);
-    const trigger = FlowUI.node('button', null, 'calendar-label-trigger');
+    const trigger = FlowUI.node('button', '⋯', 'event-more');
     trigger.dataset.key = key;
-    trigger.setAttribute('aria-label', event.summary + '的標籤：' + (label?.name || '未分類'));
-    trigger.append(label ? labelChip(label) : '＋ 標籤');
-    if (label) card.closest('.event-card').style.setProperty('border-left-color', label.hex_color, 'important');
+    trigger.setAttribute('aria-label', event.summary + '的操作');
+    if (label) {
+        card.append(labelChip(label));
+        card.style.setProperty('border-left-color', label.hex_color, 'important');
+    }
     const panel = FlowUI.node('div', null, 'calendar-label-menu');
     panel.popover = 'auto';
     trigger.popoverTargetElement = panel;
     card.append(trigger, panel);
-    const focus = () => Array.from(document.querySelectorAll('.calendar-label-trigger'))
+    const focus = () => Array.from(document.querySelectorAll('.event-more'))
         .find(btn => btn.dataset.key === key)?.focus({preventScroll:true});
     async function write(endpoint, form) {
         if (calendarBusy) throw new Error('正在儲存，請稍後再試');
@@ -352,9 +349,28 @@ function attachEventLabel(card, event) {
         btn.onclick = click;
         return btn;
     }
-    panel.onbeforetoggle = e => {
-        if (e.newState !== 'open') return;
-        panel.replaceChildren(button('＋ 新增標籤', () => editor(null)));
+    function showActions() {
+        panel.replaceChildren();
+        if (!event.read_only) panel.append(button('編輯行程', () => {
+            panel.hidePopover();
+            openEventModal('edit', encodeURIComponent(JSON.stringify(event)));
+            document.getElementById('evt-summary').focus();
+        }));
+        if (canLabel) panel.append(button('設定標籤', showLabels));
+        if (!event.read_only && event.source === 'google') {
+            const remove = button('刪除行程', () => {
+                panel.hidePopover();
+                deleteEvent(event.id);
+            });
+            remove.className = 'calendar-remove';
+            panel.append(remove);
+        }
+        if (panel.matches(':popover-open')) panel.firstChild.focus({preventScroll:true});
+        else panel.firstChild.autofocus = true;
+    }
+    function showLabels() {
+        panel.replaceChildren(button('‹ 返回操作', showActions), button('＋ 新增標籤', () => editor(null)));
+        panel.firstChild.focus({preventScroll:true});
         for (const row of calendarLabels.labels) {
             const line = FlowUI.node('div',null,'label-row');
             const edit = button('編輯',()=>editor(row));
@@ -365,10 +381,24 @@ function attachEventLabel(card, event) {
             panel.append(line);
         }
         if (label) panel.append(button('移除行程標籤',()=>choose('')));
+    }
+    function positionPanel() {
         const rect = trigger.getBoundingClientRect();
         const above = rect.top > innerHeight - rect.bottom && innerHeight - rect.bottom < 240;
-        panel.style.left = Math.max(8,Math.min(rect.left,innerWidth-232))+'px';
+        panel.style.left = Math.max(8,Math.min(rect.right-224,innerWidth-232))+'px';
         panel.style.top = above ? 'auto' : rect.bottom+4+'px';
         panel.style.bottom = above ? innerHeight-rect.top+4+'px' : 'auto';
+    }
+    panel.positionPanel = positionPanel;
+    panel.onbeforetoggle = e => {
+        if (e.newState === 'open') {
+            showActions();
+            positionPanel();
+        }
     };
 }
+function repositionCalendarMenu() {
+    document.querySelector('.calendar-label-menu:popover-open')?.positionPanel();
+}
+document.getElementById('view-calendar').addEventListener('scroll', repositionCalendarMenu, true);
+window.addEventListener('resize', repositionCalendarMenu);

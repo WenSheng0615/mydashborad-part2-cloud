@@ -251,3 +251,10 @@
 }
 
 @media(max-width:768px){#view-calendar .calendar-sidebar{margin-top:0;} #view-calendar .calendar-sidebar>div:first-child{margin-bottom:8px!important;}}
+
+#view-calendar .event-card { position:relative; padding-inline-end:58px; }
+.event-more { position:absolute; top:4px; right:4px; width:44px; height:44px; background:transparent; border:0; border-radius:10px; font-size:22px; color:var(--text-main); cursor:pointer; }
+.event-more:hover,.event-more:focus-visible,.calendar-label-menu button:hover { background:var(--input-bg); }
+.calendar-label-menu>button { display:block; width:100%; }
+.calendar-label-menu .calendar-remove { border-top:1px solid var(--border-color); }
+.event-card>.note-label-chip { font-size:.85rem; margin-top:6px; }
