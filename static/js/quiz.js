@@ -277,17 +277,17 @@ function compactQuestion(card, question, index) {
         panel.append(btn);
     }
     panel.firstChild.autofocus=true;
-    panel.onbeforetoggle=e=>{
-        if(e.newState!=='open')return;
+    panel.reposition=()=>{
         const rect=more.getBoundingClientRect();
         panel.style.left=Math.max(8,rect.right-124)+'px';
         panel.style.top=(innerHeight-rect.bottom>110 ? rect.bottom+2 : rect.top-104)+'px';
     };
+    panel.onbeforetoggle=e=>{if(e.newState==='open') panel.reposition();};
     card.append(more,panel);
 }
 
 document.getElementById('quiz-questions-container').addEventListener('scroll',()=>{
-    document.querySelector('.question-menu:popover-open')?.hidePopover();
+    document.querySelector('.question-menu:popover-open')?.reposition();
 });
 
 function deleteQuestion(qId) {
@@ -335,11 +335,12 @@ function openAddQuestionModal(tab = 'manual') {
     document.getElementById('q-tag-input').value = '';
     populateTagSuggestions();
     document.getElementById('q-options-list').innerHTML = '';
-    addOptionRow(); addOptionRow(); addOptionRow(); addOptionRow();
+    addOptionRow(); addOptionRow();
+    if (!mobileQuiz.matches) { addOptionRow(); addOptionRow(); }
     document.getElementById('import-file-input').value = '';
     document.getElementById('import-status').textContent = '';
     switchAddTab(tab);
-    document.getElementById('quiz-question-modal').style.display = 'flex';
+    showQuestionEditor();
 }
 
 function editQuestion(qId) {
@@ -362,18 +363,69 @@ function editQuestion(qId) {
         if (o.is_correct) row.querySelector('.quiz-opt-correct-toggle').classList.add('active');
     });
     switchAddTab('manual');
-    document.getElementById('quiz-question-modal').style.display = 'flex';
+    showQuestionEditor();
 }
 
+const questionDialog = document.getElementById('quiz-question-modal');
+const questionSave = document.getElementById('q-submit-btn');
+const questionError = document.getElementById('question-error');
+function sizeQuestionEditor() {
+    const viewport = window.visualViewport;
+    if (!viewport || !questionDialog.open) return;
+    questionDialog.style.maxHeight = Math.max(0,viewport.height-16)+'px';
+    questionDialog.style.top = (viewport.offsetTop+viewport.height/2)+'px';
+}
+window.visualViewport?.addEventListener('resize',sizeQuestionEditor);
+window.visualViewport?.addEventListener('scroll',sizeQuestionEditor);
+questionDialog.oncancel = e => { if (questionSave.disabled) e.preventDefault(); };
+function showQuestionEditor() {
+    questionError.textContent='';
+    document.getElementById('question-tabs').style.display=editingQuestionId?'none':'flex';
+    setQuestionKind(document.getElementById('q-type-select').value);
+    questionDialog.showModal();
+    sizeQuestionEditor();
+    questionDialog.querySelector('.question-fields').scrollTop=0;
+}
 function closeAddQuestionModal() {
+    if (questionSave.disabled) return;
     editingQuestionId = null;
-    document.getElementById('quiz-question-modal').style.display = 'none';
+    questionDialog.close();
+}
+function setQuestionKind(kind) {
+    document.getElementById('q-type-select').value=kind;
+    questionDialog.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
+    if (kind==='single') {
+        const selected=questionDialog.querySelectorAll('.quiz-opt-correct-toggle.active');
+        if(selected.length>1) {
+            selected.forEach(b=>b.classList.remove('active'));
+            questionError.textContent='請重新選一個正解';
+        }
+    }
+    updateOptionRows();
+}
+function updateOptionRows() {
+    const rows=questionDialog.querySelectorAll('.quiz-opt-input-row');
+    rows.forEach((row,index)=>{
+        const name='選項 '+(index+1);
+        const input=row.querySelector('input');
+        input.placeholder=name;
+        input.setAttribute('aria-label',name);
+        const toggle=row.querySelector('.quiz-opt-correct-toggle');
+        const active=toggle.classList.contains('active');
+        toggle.textContent=active?'✓':String(index+1);
+        toggle.setAttribute('aria-pressed',String(active));
+        toggle.setAttribute('aria-label',name+'為正解');
+        const remove=row.querySelector('.quiz-opt-del-btn');
+        remove.textContent='×';
+        remove.setAttribute('aria-label','移除'+name);
+        remove.hidden=rows.length<=2;
+    });
 }
 // 匯入 modal 現在直接開啟同一個 modal 的 import tab
 function openImportModal() { openAddQuestionModal('import'); }
 function closeImportModal() { closeAddQuestionModal(); }
 
-function addOptionRow() {
+function addOptionRow(focus = false) {
     optionCount++;
     const id = `opt-row-${optionCount}`;
     const el = document.createElement('div');
@@ -385,12 +437,14 @@ function addOptionRow() {
         <button class="quiz-opt-del-btn" onclick="removeOptRow('${id}')"><i class="fa-solid fa-xmark"></i></button>
     `;
     document.getElementById('q-options-list').appendChild(el);
+    if (focus) { updateOptionRows(); el.querySelector('input').focus(); }
 }
 
 function removeOptRow(id) {
     const rows = document.getElementById('q-options-list');
     if (rows.children.length <= 2) return;
     document.getElementById(id)?.remove();
+    updateOptionRows();
 }
 
 function toggleCorrect(btn) {
@@ -399,6 +453,8 @@ function toggleCorrect(btn) {
         document.querySelectorAll('#q-options-list .quiz-opt-correct-toggle').forEach(b => b.classList.remove('active'));
     }
     btn.classList.toggle('active');
+    questionError.textContent='';
+    updateOptionRows();
 }
 
 async function submitQuestion() {
@@ -412,35 +468,33 @@ async function submitQuestion() {
         const isCorrect = row.querySelector('.quiz-opt-correct-toggle').classList.contains('active');
         if (text) options.push({ text, is_correct: isCorrect });
     });
-    if (!content || options.length < 2) { alert('請填寫題目並至少新增 2 個選項'); return; }
-    if (!options.some(o => o.is_correct)) { alert('請至少標記一個正確答案'); return; }
-
-    if (editingQuestionId) {
-        const res = await fetch('/api/quiz/questions/edit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question_id: editingQuestionId, content, type, tag, options })
+    if (questionSave.disabled) return;
+    if (!content) return questionError.textContent='請填寫題幹';
+    if (options.length<2) return questionError.textContent='請至少填寫兩個選項';
+    if ([...rows].some(row=>row.querySelector('.active') && !row.querySelector('input').value.trim()))
+        return questionError.textContent='請填寫已標記的正解';
+    if (!options.some(o=>o.is_correct)) return questionError.textContent='請標記正解';
+    const bank=currentBankId;
+    const action=editingQuestionId?'edit':'add';
+    questionSave.disabled=true;
+    questionError.textContent='';
+    questionDialog.inert=true;
+    try {
+        const result=await FlowUI.request('/api/quiz/questions/'+action,{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({bank_id:bank,question_id:editingQuestionId,content,type,tag,options})
         });
-        const data = await res.json();
-        if (data.status === 'success') {
-            closeAddQuestionModal();
-            await loadQuestions(currentBankId);
-        }
+        if(result.status!=='success') throw new Error('儲存失敗，請再試一次');
+    } catch(error) {
+        questionError.textContent=error.message;
         return;
+    } finally {
+        questionSave.disabled=false;
+        questionDialog.inert=false;
     }
-
-    const res = await fetch('/api/quiz/questions/add', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bank_id: currentBankId, content, type, tag, options })
-    });
-    const data = await res.json();
-    if (data.status === 'success') {
-        closeAddQuestionModal();
-        await loadQuestions(currentBankId);
-        const bank = quizBanks.find(b => b.id === currentBankId);
-        if (bank) { bank.count++; renderBanks(); }
-    }
+    closeAddQuestionModal();
+    FlowUI.toast('題目已儲存');
+    await Promise.all([loadQuestions(bank),loadBanks()]);
 }
 
 // ── 練習模式 ──
