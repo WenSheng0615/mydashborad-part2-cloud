@@ -128,15 +128,14 @@
 </div>
 
 <!-- 新增題目 / 匯入 合併 Modal -->
-<div id="quiz-question-modal" class="modal-overlay" style="display:none;">
-    <div class="modal-box" style="width:520px;max-height:88vh;overflow-y:auto;text-align:left;">
+<dialog id="quiz-question-modal" aria-labelledby="quiz-question-modal-title">
         <!-- 標題列 -->
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
             <h3 class="modal-title" id="quiz-question-modal-title" style="margin:0;"><i class="fa-solid fa-plus"></i> 新增題目</h3>
-            <button class="btn-tool" onclick="closeAddQuestionModal()" style="width:30px;height:30px;"><i class="fa-solid fa-xmark"></i></button>
+            <button class="btn-tool" aria-label="關閉" onclick="closeAddQuestionModal()">×</button>
         </div>
         <!-- Tab 切換 -->
-        <div style="display:flex;gap:0;margin-bottom:20px;background:var(--input-bg);border-radius:10px;padding:4px;">
+        <div id="question-tabs" style="display:flex;gap:0;margin-bottom:20px;background:var(--input-bg);border-radius:10px;padding:4px;">
             <button id="add-tab-manual" onclick="switchAddTab('manual')"
                 style="flex:1;border:none;border-radius:8px;padding:8px;font-size:0.85rem;cursor:pointer;font-weight:600;background:var(--accent);color:white;transition:0.15s;">
                 <i class="fa-solid fa-pen"></i> 手動輸入
@@ -149,15 +148,18 @@
 
         <!-- ── 手動輸入 ── -->
         <div id="add-panel-manual" style="display:flex;flex-direction:column;gap:14px;">
-            <select id="q-type-select" class="custom-select">
-                <option value="single">單選題</option>
-                <option value="multiple">複選題</option>
-            </select>
-            <textarea id="q-content-input" placeholder="題目內容..." style="background:var(--input-bg);border:1px solid var(--border-color);padding:12px;border-radius:8px;color:var(--text-main);outline:none;resize:none;height:90px;font-family:'Segoe UI';"></textarea>
+            <div class="question-fields">
+                <div class="question-types" role="group" aria-label="題型">
+                    <button data-kind="single" onclick="setQuestionKind('single')">單選題</button>
+                    <button data-kind="multiple" onclick="setQuestionKind('multiple')">複選題</button>
+                </div>
+                <input type="hidden" id="q-type-select">
+                <label for="q-content-input">題幹</label>
+                <textarea id="q-content-input" rows="2" placeholder="輸入題目"></textarea>
             <div>
-                <div style="font-size:0.8rem;color:var(--text-sub);margin-bottom:8px;">選項（點圓圈標記正確答案）</div>
+                <div style="font-size:0.8rem;color:var(--text-sub);margin-bottom:8px;">選項 · 點左側標記正解</div>
                 <div id="q-options-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-                <button class="btn-tool" style="margin-top:10px;width:100%;background:var(--input-bg);color:var(--text-main);" onclick="addOptionRow()">
+                <button class="btn-tool" style="margin-top:10px;width:100%;background:var(--input-bg);color:var(--text-main);" onclick="addOptionRow(true)">
                     <i class="fa-solid fa-plus"></i> 新增選項
                 </button>
             </div>
@@ -165,11 +167,13 @@
                 <div style="font-size:0.8rem;color:var(--text-sub);margin-bottom:8px;">分類標籤（可留空）</div>
                 <div class="tag-input-wrap">
                     <i class="fa-solid fa-tag"></i>
-                    <input type="text" id="q-tag-input" list="q-tag-suggestions" placeholder="例如：單選題、Ch1...">
+                    <input type="text" aria-label="分類標籤" id="q-tag-input" list="q-tag-suggestions" placeholder="例如：單選題、Ch1...">
                     <datalist id="q-tag-suggestions"></datalist>
                 </div>
             </div>
-            <div style="display:flex;gap:10px;margin-top:4px;">
+            </div>
+            <span id="question-error" role="alert"></span>
+            <div class="question-footer">
                 <button class="btn-tool" style="flex:1;background:var(--input-bg);color:var(--text-main);" onclick="closeAddQuestionModal()">取消</button>
                 <button class="btn-tool" style="flex:1;background:var(--accent);color:white;" id="q-submit-btn" onclick="submitQuestion()">儲存</button>
             </div>
@@ -202,8 +206,7 @@
                 </button>
             </div>
         </div>
-    </div>
-</div>
+</dialog>
 
 <!-- 練習模式 Overlay -->
 <div id="quiz-practice-overlay" class="quiz-practice-overlay" style="display:none;">
