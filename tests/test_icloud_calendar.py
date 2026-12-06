@@ -40,3 +40,34 @@ def test_icloud_readonly_all_day_and_timezone(monkeypatch, db):
     assert result['events'][0]['end'] == '2026-10-12'
     assert all(e['read_only'] and e['source'] == 'icloud' for e in result['events'])
     dav.return_value.__exit__.assert_called_once()
+
+
+def test_conditional_icloud_edit(alice,monkeypatch):
+    import caldav
+    from services import connection_service
+    from icalendar import Calendar
+    raw = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:demo\r\nDTSTART;VALUE=DATE:20261216\r\nSUMMARY:Party\r\nX-TEST:keep\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'
+    dav = MagicMock()
+    client = dav.return_value.__enter__.return_value
+    book = MagicMock(url='calendar')
+    client.principal.return_value.calendars.return_value=[book]
+    book.search.return_value=[SimpleNamespace(icalendar_instance=Calendar.from_ical(raw),url='item')]
+    book.event_by_uid.return_value.url='item'
+    monkeypatch.setattr(caldav,'DAVClient',dav)
+    monkeypatch.setattr(connection_service,'icloud_config',lambda user: dict(username='demo',password='demo'))
+    event=alice.get('/api/calendar/icloud/events?year=2026&month=12').json()['events'][0]
+    assert not event['read_only']
+    data=dict(event_id='demo',event_key=event['label_key'],version=event['version'],summary='交換禮物',location='圖書館',start_date='2026-12-16',end_date='2026-12-17',is_all_day=True)
+    response=SimpleNamespace(status=200,raw=raw,headers={'ETag':'"one"'})
+    client.request.side_effect=[response,SimpleNamespace(status=204)]
+    path='/api/calendar/icloud/update'
+    assert alice.post(path,data=data).status_code==200
+    args=client.request.call_args.kwargs
+    assert args['headers']['If-Match']=='"one"'
+    updated=Calendar.from_ical(args['body']).walk('VEVENT')[0]
+    assert str(updated['LOCATION'])=='圖書館' and str(updated['X-TEST'])=='keep'
+    client.request.side_effect=[response,SimpleNamespace(status=412)]
+    assert alice.post(path,data=data).status_code==409
+    client.request.side_effect=[response]
+    assert alice.post(path,data=dict(data,version='old')).status_code==409
+    assert alice.post(path,data=dict(data,event_key='other')).status_code==404

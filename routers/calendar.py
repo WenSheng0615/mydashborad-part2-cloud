@@ -46,7 +46,7 @@ def get_events(request: Request, year: int, month: int):
             end = e['end'].get('dateTime', e['end'].get('date'))
             formatted.append({
                 'id': e['id'], 'label_key': 'google:' + e['id'],
-                'summary': e.get('summary', '(無標題)'),
+                'location': e.get('location',''), 'summary': e.get('summary', '(無標題)'),
                 'description': e.get('description', ''),
                 'start': start,
                 'end': end,
@@ -77,17 +77,31 @@ def event_body(summary, description, start_date, start_time, end_date, end_time,
 
 
 @router.post("/add")
+@router.post("/icloud/update")
 @router.post("/update")
 def save_event(request: Request, summary: str = Form(...), description: str = Form(""),
                start_date: str = Form(...), start_time: str = Form(""),
                end_date: str = Form(...), end_time: str = Form(""),
-               is_all_day: bool = Form(False), event_id: str = Form("")):
-    service, err = _calendar_service(request)
-    if err: return err
+               is_all_day: bool = Form(False), event_id: str = Form(""),
+               location: str = Form("",max_length=1000), include_location: bool = Form(False),
+               event_key: str = Form(""), version: str = Form("")):
     updating = request.url.path.endswith("/update")
     if updating and not event_id.strip():
         raise HTTPException(422, "缺少行程 ID")
     body = event_body(summary, description, start_date, start_time, end_date, end_time, is_all_day)
+    if location or include_location:
+        body["location"] = location.strip()
+    if request.url.path.endswith("/icloud/update"):
+        from services.icloud_calendar import update_event
+        user = calendar_owner(request)
+        try:
+            return update_event(user,event_id,event_key,version,body)
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(502,"iCloud 無法確認儲存結果，請重新載入確認行程與編輯權限")
+    service, err = _calendar_service(request)
+    if err: return err
     try:
         if updating:
             # Patch only editable fields, retaining attendees/reminders and provider metadata.

@@ -13,9 +13,9 @@
                     <button class="btn-tool" onclick="initCalendar()" title="刷新"><i
                             class="fa-solid fa-rotate-right"></i></button>
                     <div style="width:1px; height:24px; background:var(--border-color); margin:0 5px;"></div>
-                    <button class="btn-tool" onclick="changeMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="btn-tool" onclick="stepCalendar(-1)"><i class="fa-solid fa-chevron-left"></i></button>
                     <button class="btn-tool" onclick="goToToday()" style="width:auto; padding:0 15px;">今天</button>
-                    <button class="btn-tool" onclick="changeMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button class="btn-tool" onclick="stepCalendar(1)"><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
             </div>
 
@@ -30,6 +30,7 @@
             </div>
 
             <div id="calendar-grid" class="days-grid-area"></div>
+            <button id="week-toggle" aria-controls="calendar-grid" onclick="monthExpanded=!monthExpanded;showWeek()">展開整月</button>
         </div>
 
         <div class="calendar-sidebar">
@@ -55,7 +56,8 @@
             </div>
 
             <div style="display:flex; flex-direction:column; gap:15px;">
-                <input type="text" id="evt-summary" placeholder="行程標題" class="modal-input"
+                <span id="evt-source"></span>
+                <input aria-label="行程標題" type="text" id="evt-summary" placeholder="行程標題" class="modal-input"
                     style="font-weight:bold; font-size:1.1rem;">
 
                 <div
@@ -81,9 +83,10 @@
                     </div>
                 </div>
 
-                <textarea id="evt-desc" placeholder="備註 / 描述..." class="modal-input"
+                <label>地點<input id="evt-location" class="modal-input" maxlength="1000" placeholder="地址或場所"></label>
+                <textarea aria-label="備註" id="evt-desc" placeholder="備註 / 描述..." class="modal-input"
                     style="height:80px; resize:none; font-family:'Segoe UI';"></textarea>
-                <input type="hidden" id="evt-id">
+                <input type="hidden" id="evt-id"><span role="alert" id="evt-error"></span>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
                     <button class="btn-modal btn-cancel" onclick="closeEventModal()">取消</button>

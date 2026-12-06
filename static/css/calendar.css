@@ -229,3 +229,32 @@
 .calendar-label-menu button { text-align:start; background:transparent; }
 .calendar-label-menu button[aria-pressed=true] { background:var(--input-bg); }
 #calendar-grid .event-dot { box-shadow:0 0 0 1px var(--text-sub); }
+
+#week-toggle { display:none; }
+.event-location { overflow-wrap:anywhere; margin-top:4px; }
+#view-calendar .event-actions { opacity:1; align-items:center; flex-wrap:wrap; margin-top:4px; }
+#view-calendar .event-action-btn { min-height:44px; }
+#event-modal .modal-box { box-sizing:border-box; max-width:94vw; max-height:88dvh; overflow:auto; }
+#event-modal .modal-input { width:100%; min-width:0; box-sizing:border-box; font-size:16px; }
+#evt-error:empty { display:none; }
+@media(max-width:768px) {
+ #week-toggle { display:block; background:transparent; border:0; color:var(--accent); min-height:36px; }
+ #calendar-grid .other-week, #calendar-grid .event-count { display:none; }
+ #view-calendar .calendar-layout { gap:10px; }
+ #view-calendar .calendar-main { min-height:0; height:auto; padding:8px; }
+ #view-calendar .calendar-sidebar { min-height:0; height:auto; padding:4px; }
+ #calendar-grid .day-cell { min-height:44px; padding:0; }
+ #view-calendar .calendar-header { margin-bottom:6px; gap:4px; }
+ #cal-month-title { font-size:1rem; }
+ .cal-btn-group { gap:3px; }
+ #view-calendar .event-card { padding:10px; }
+}
+
+@media(max-width:768px){#view-calendar .calendar-sidebar{margin-top:0;} #view-calendar .calendar-sidebar>div:first-child{margin-bottom:8px!important;}}
+
+#view-calendar .event-card { position:relative; padding-inline-end:58px; }
+.event-more { position:absolute; top:4px; right:4px; width:44px; height:44px; background:transparent; border:0; border-radius:10px; font-size:22px; color:var(--text-main); cursor:pointer; }
+.event-more:hover,.event-more:focus-visible,.calendar-label-menu button:hover { background:var(--input-bg); }
+.calendar-label-menu>button { display:block; width:100%; }
+.calendar-label-menu .calendar-remove { border-top:1px solid var(--border-color); }
+.event-card>.note-label-chip { font-size:.85rem; margin-top:6px; }
