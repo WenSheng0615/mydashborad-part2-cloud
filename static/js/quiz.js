@@ -242,16 +242,65 @@ function renderQuestions(questions) {
             </div>
         </div>
     `).join('');
+    if (mobileQuiz.matches) {
+        [...el.children].forEach((card,index)=>compactQuestion(card,questions[index],index));
+    }
 }
 
-async function deleteQuestion(qId) {
-    if (!confirm('確定刪除這道題目？')) return;
-    const fd = new FormData(); fd.append('question_id', qId);
-    await fetch('/api/quiz/questions/delete', { method: 'POST', body: fd });
-    await loadQuestions(currentBankId);
-    // 同步更新題庫數量顯示
-    const bank = quizBanks.find(b => b.id === currentBankId);
-    if (bank) { bank.count = Math.max(0, bank.count - 1); renderBanks(); }
+mobileQuiz.addEventListener('change', () => {
+    if (currentBankId && currentQuestions.length) renderQuestions(currentQuestions);
+});
+
+function compactQuestion(card, question, index) {
+    const header = card.querySelector('.quiz-q-header');
+    const options = card.querySelector('.quiz-q-options');
+    const toggle = FlowUI.node('button','Q'+(index+1)+'. '+question.content,'question-toggle');
+    options.id='quiz-options-'+index;
+    options.hidden=true;
+    toggle.setAttribute('aria-controls',options.id);
+    toggle.setAttribute('aria-expanded','false');
+    toggle.onclick=()=>{
+        options.hidden=!options.hidden;
+        toggle.setAttribute('aria-expanded',String(!options.hidden));
+    };
+    for (const row of options.querySelectorAll('.correct')) row.append(FlowUI.node('small','正解'));
+    header.querySelector('.quiz-q-content').replaceWith(toggle);
+    const more=FlowUI.node('button','⋯','question-more');
+    more.setAttribute('aria-label','第 '+(index+1)+' 題操作');
+    const panel=FlowUI.node('div',null,'question-menu');
+    panel.popover='auto';
+    more.popoverTargetElement=panel;
+    for(const btn of header.querySelectorAll('.quiz-q-edit,.quiz-q-del')){
+        btn.textContent=btn.getAttribute('aria-label');
+        btn.className='';
+        btn.addEventListener('click',()=>panel.hidePopover(),true);
+        panel.append(btn);
+    }
+    panel.firstChild.autofocus=true;
+    panel.onbeforetoggle=e=>{
+        if(e.newState!=='open')return;
+        const rect=more.getBoundingClientRect();
+        panel.style.left=Math.max(8,rect.right-124)+'px';
+        panel.style.top=(innerHeight-rect.bottom>110 ? rect.bottom+2 : rect.top-104)+'px';
+    };
+    card.append(more,panel);
+}
+
+document.getElementById('quiz-questions-container').addEventListener('scroll',()=>{
+    document.querySelector('.question-menu:popover-open')?.hidePopover();
+});
+
+function deleteQuestion(qId) {
+    const bankId=currentBankId;
+    const question=currentQuestions.find(q=>String(q.id)===String(qId));
+    if (!question) return;
+    showConfirmModal('刪除題目','確定刪除「'+question.content.slice(0,60)+'」？',async ()=>{
+        const fd=new FormData();
+        fd.append('question_id',qId);
+        await FlowUI.request('/api/quiz/questions/delete',{method:'POST',body:fd});
+        if(currentBankId===bankId) await loadQuestions(bankId);
+        await loadBanks();
+    });
 }
 
 // ── 新增題目 Modal ──
