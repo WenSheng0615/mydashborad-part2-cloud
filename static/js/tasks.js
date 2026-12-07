@@ -1,23 +1,83 @@
 let googleTaskListId = "@default";
 document.addEventListener('DOMContentLoaded', () => {
-    // Tasks is loaded by openApp only, after the user chooses this panel.
-    // ★ 自動帶入今天日期 ★
-    const today = new Date().toLocaleDateString('en-CA');
-    const dateInput = document.getElementById('task-date');
-    if (!dateInput) return;
-    dateInput.value = today;
-    const timeInput = document.getElementById('task-time');
-    function updateCaption() {
-        const value = dateInput.value;
-        if (!value) timeInput.value = '';
-        timeInput.disabled = !value;
-        const date = value ? (value === today ? '今天' : value.replaceAll('-', '/')) : '未排日期';
-        document.getElementById('task-schedule-caption').textContent =
-            [date, timeInput.value].filter(Boolean).join(' · ');
+    const date = document.getElementById('task-date');
+    if (!date) return;
+    const time = document.getElementById('task-time');
+    const dateButton = document.getElementById('task-date-button');
+    const timeButton = document.getElementById('task-time-button');
+    const datePanel = document.getElementById('task-date-panel');
+    const timePanel = document.getElementById('task-time-panel');
+    const clock = timePanel.querySelector('form');
+    let month;
+    const key = day => day.toLocaleDateString('en-CA');
+    function refresh() {
+        dateButton.textContent = date.value === key(new Date()) ? '今天' : date.value.replaceAll('-', '/') || '未排日期';
+        timeButton.textContent = time.value || '＋ 時間';
+        timeButton.disabled = !date.value;
     }
-    dateInput.addEventListener('input', updateCaption);
-    timeInput.addEventListener('input', updateCaption);
-    updateCaption();
+    function chooseDate(value) {
+        date.value = value;
+        if (!value) time.value = '';
+        refresh();
+        datePanel.hidePopover();
+        dateButton.focus({preventScroll:true});
+    }
+    function chooseTime(value) {
+        time.value = value;
+        refresh();
+        timePanel.hidePopover();
+        timeButton.focus({preventScroll:true});
+    }
+    function drawMonth() {
+        const year = month.getFullYear(), index = month.getMonth();
+        datePanel.querySelector('strong').textContent = year + '年 ' + (index + 1) + '月';
+        const grid = datePanel.querySelector('.task-dates');
+        grid.replaceChildren();
+        for (const weekday of '日一二三四五六') {
+            const label = document.createElement('span');
+            label.textContent = weekday;
+            grid.append(label);
+        }
+        const count = new Date(year,index+1,0).getDate();
+        for (let n = 1; n <= count; n++) {
+            const button = document.createElement('button');
+            const value = key(new Date(year,index,n,12));
+            button.textContent = n;
+            button.setAttribute('aria-label',value);
+            button.setAttribute('aria-pressed',String(value === date.value));
+            if (n === 1) button.style.gridColumnStart = month.getDay()+1;
+            button.onclick = () => chooseDate(value);
+            grid.append(button);
+        }
+    }
+    datePanel.addEventListener('beforetoggle', e => {
+        if (e.newState !== 'open') return;
+        const selected = date.value ? new Date(date.value+'T12:00:00') : new Date();
+        month = new Date(selected.getFullYear(), selected.getMonth(), 1);
+        drawMonth();
+    });
+    for (const btn of datePanel.querySelectorAll('[data-step]')) btn.onclick = () => {
+        month.setMonth(month.getMonth()+Number(btn.dataset.step));
+        drawMonth();
+    };
+    for (const btn of datePanel.querySelectorAll('[data-day]')) btn.onclick = () => {
+        const day = new Date();
+        day.setDate(day.getDate()+Number(btn.dataset.day));
+        chooseDate(btn.dataset.day === '' ? '' : key(day));
+    };
+    timePanel.addEventListener('beforetoggle', e => {
+        if (e.newState !== 'open') return;
+        const [hours, minutes] = time.value.split(':');
+        clock.elements.hour.value = hours || '';
+        clock.elements.minute.value = minutes || '';
+    });
+    for (const btn of timePanel.querySelectorAll('[data-time]')) btn.onclick = () => chooseTime(btn.dataset.time);
+    clock.onsubmit = e => {
+        e.preventDefault();
+        chooseTime([clock.elements.hour.value, clock.elements.minute.value].map(v => v.padStart(2,'0')).join(':'));
+    };
+    date.value = key(new Date());
+    refresh();
 });
 
 async function loadTasks() {

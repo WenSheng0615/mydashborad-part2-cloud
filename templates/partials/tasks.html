@@ -7,13 +7,25 @@
     <div class="task-composer">
         <input type="text" id="task-input" aria-label="待辦事項" placeholder="輸入待辦事項…"
             onkeyup="if(event.key==='Enter') addTask()">
-        <details id="task-schedule">
-            <summary><span id="task-schedule-caption">截止日期</span></summary>
-            <div class="task-schedule-fields">
-                <label>截止日期<input type="date" id="task-date" class="task-date-input"></label>
-                <label>時間（選填）<input type="time" id="task-time" class="task-time-input"></label>
-            </div>
-        </details>
+        <div class="task-schedule-controls">
+            <input type="hidden" id="task-date"><input type="hidden" id="task-time">
+            <button type="button" id="task-date-button" popovertarget="task-date-panel">今天</button>
+            <button type="button" id="task-time-button" popovertarget="task-time-panel">＋ 時間</button>
+        </div>
+        <div popover id="task-date-panel" class="task-picker" aria-label="截止日期">
+            <div class="task-shortcuts"><button data-day="0">今天</button><button data-day="1">明天</button><button data-day="">未排日期</button></div>
+            <div class="task-month-nav"><button data-step="-1" aria-label="上個月">‹</button><strong aria-live="polite"></strong><button data-step="1" aria-label="下個月">›</button></div>
+            <div class="task-dates"></div>
+        </div>
+        <div popover id="task-time-panel" class="task-picker" aria-label="截止時間">
+            <div class="task-shortcuts"><button data-time="09:00">09:00</button><button data-time="12:00">12:00</button><button data-time="18:00">18:00</button></div>
+            <form class="task-clock">
+                <label>時<input name="hour" inputmode="numeric" maxlength="2" pattern="([01]?[0-9]|2[0-3])" placeholder="00" required></label>
+                <label>分<input name="minute" inputmode="numeric" maxlength="2" pattern="[0-5]?[0-9]" placeholder="00" required></label>
+                <button type="submit">套用</button>
+            </form>
+            <button data-time="">清除時間</button>
+        </div>
         <button class="btn-tool task-create" type="button" onclick="addTask()">＋ 新增</button>
     </div>
 
