@@ -4,7 +4,10 @@
         <div class="user-placeholder"></div>
     </div>
 
-    <p id="calendar-source-status" role="status" style="color:var(--text-sub);font-size:.85rem;">Google · iCloud</p>
+    <div class="calendar-services">
+        <p id="calendar-source-status" role="status">Google · iCloud</p>
+        <button class="calendar-refresh" type="button" onclick="initCalendar()" aria-label="重新整理行程">↻</button>
+    </div>
     <div class="calendar-layout">
         <div class="calendar-main">
             <div class="calendar-header">
@@ -13,9 +16,9 @@
                     <button class="btn-tool" onclick="initCalendar()" title="刷新"><i
                             class="fa-solid fa-rotate-right"></i></button>
                     <div style="width:1px; height:24px; background:var(--border-color); margin:0 5px;"></div>
-                    <button class="btn-tool" onclick="stepCalendar(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="btn-tool" aria-label="上一期" onclick="stepCalendar(-1)"><i class="fa-solid fa-chevron-left"></i></button>
                     <button class="btn-tool" onclick="goToToday()" style="width:auto; padding:0 15px;">今天</button>
-                    <button class="btn-tool" onclick="stepCalendar(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button class="btn-tool" aria-label="下一期" onclick="stepCalendar(1)"><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
             </div>
 
