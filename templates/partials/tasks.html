@@ -4,21 +4,17 @@
         <div class="user-placeholder"></div>
     </div>
 
-    <div
-        style="display:flex; gap:10px; margin-bottom:20px; background:var(--card-bg); padding:15px; border-radius:16px; border:1px solid var(--border-color); flex-wrap: wrap;">
-        <input type="text" id="task-input" placeholder="輸入待辦事項..."
-            style="flex:2; min-width: 200px; background:var(--input-bg); border:1px solid var(--border-color); padding:10px; border-radius:8px; color:var(--text-main); outline:none;"
+    <div class="task-composer">
+        <input type="text" id="task-input" aria-label="待辦事項" placeholder="輸入待辦事項…"
             onkeyup="if(event.key==='Enter') addTask()">
-
-        <input type="date" id="task-date" class="task-date-input"
-            style="background:var(--input-bg); border:1px solid var(--border-color); padding:10px; border-radius:8px; color:var(--text-main); outline:none;">
-        <input type="time" id="task-time" class="task-time-input"
-            style="background:var(--input-bg); border:1px solid var(--border-color); padding:10px; border-radius:8px; color:var(--text-main); outline:none;">
-
-        <button class="btn-tool" style="width:auto; padding:0 20px; background:var(--accent); color:white;"
-            onclick="addTask()">
-            <i class="fa-solid fa-plus"></i> 新增
-        </button>
+        <details id="task-schedule">
+            <summary><span id="task-schedule-caption">截止日期</span></summary>
+            <div class="task-schedule-fields">
+                <label>截止日期<input type="date" id="task-date" class="task-date-input"></label>
+                <label>時間（選填）<input type="time" id="task-time" class="task-time-input"></label>
+            </div>
+        </details>
+        <button class="btn-tool task-create" type="button" onclick="addTask()">＋ 新增</button>
     </div>
 
     <div class="kanban-board">

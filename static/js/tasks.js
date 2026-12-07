@@ -4,7 +4,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // ★ 自動帶入今天日期 ★
     const today = new Date().toLocaleDateString('en-CA');
     const dateInput = document.getElementById('task-date');
-    if (dateInput) dateInput.value = today;
+    if (!dateInput) return;
+    dateInput.value = today;
+    const timeInput = document.getElementById('task-time');
+    function updateCaption() {
+        const value = dateInput.value;
+        if (!value) timeInput.value = '';
+        timeInput.disabled = !value;
+        const date = value ? (value === today ? '今天' : value.replaceAll('-', '/')) : '未排日期';
+        document.getElementById('task-schedule-caption').textContent =
+            [date, timeInput.value].filter(Boolean).join(' · ');
+    }
+    dateInput.addEventListener('input', updateCaption);
+    timeInput.addEventListener('input', updateCaption);
+    updateCaption();
 });
 
 async function loadTasks() {

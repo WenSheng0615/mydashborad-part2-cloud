@@ -193,3 +193,32 @@ body.light-mode .modal-input {
         border-inline-start: 4px solid currentColor;
     }
 }
+
+.task-composer {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start;
+    gap:8px 12px; flex:none; margin-bottom:14px; padding:12px;
+    border:1px solid var(--border-color); border-radius:16px; background:var(--card-bg);
+}
+.task-composer input {
+    width:100%; min-width:0; box-sizing:border-box; min-height:44px; padding:8px 10px;
+    border:1px solid var(--border-color); border-radius:8px; background:var(--input-bg);
+    color:var(--text-main); font:inherit;
+}
+#task-input { grid-column:1 / -1; }
+#task-schedule { min-width:0; }
+#task-schedule summary {
+    display:flex; align-items:center; gap:9px; width:fit-content; min-height:44px;
+    color:var(--accent); font-weight:600; cursor:pointer; list-style:none;
+}
+#task-schedule summary::-webkit-details-marker { display:none; }
+#task-schedule summary::after {
+    content:""; width:6px; height:6px; border:solid currentColor;
+    border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+#task-schedule[open] summary::after { transform:rotate(225deg); }
+.task-schedule-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.task-schedule-fields label { display:grid; gap:5px; color:var(--text-sub); font-size:.85rem; }
+.task-schedule-fields input { font-size:16px; }
+.task-composer .task-create { grid-column:2; grid-row:2; width:auto; min-height:44px; padding:0 14px; background:var(--accent); color:white; }
+.task-composer:has(details[open]) details { grid-column:1 / -1; grid-row:2; }
+.task-composer:has(details[open]) summary { max-width:calc(100% - 90px); }
