@@ -253,7 +253,7 @@
  #view-calendar .cal-btn-group button { min-width:44px; min-height:44px; background:transparent; color:var(--accent); }
  #view-calendar .weekdays-row { font-size:.75rem; font-weight:500; border:0; padding-bottom:2px; }
  #calendar-grid { column-gap:0; row-gap:3px; margin-top:2px; }
- #calendar-grid .day-cell { min-height:44px; padding:0; border:0; box-shadow:none; background:transparent; gap:1px; }
+ #calendar-grid .day-cell { min-height:52px; padding:0; border:0; box-shadow:none; background:transparent; gap:8px; }
  #calendar-grid .day-number { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; box-sizing:border-box; padding:0; }
  #calendar-grid .today .day-number { background:transparent; color:var(--accent); outline:1px solid currentColor; outline-offset:-1px; }
  #calendar-grid .selected .day-number { background:var(--accent); color:white; }
