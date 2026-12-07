@@ -222,3 +222,12 @@ body.light-mode .modal-input {
 .task-composer .task-create { grid-column:2; grid-row:2; width:auto; min-height:44px; padding:0 14px; background:var(--accent); color:white; }
 .task-composer:has(details[open]) details { grid-column:1 / -1; grid-row:2; }
 .task-composer:has(details[open]) summary { max-width:calc(100% - 90px); }
+
+@media (max-width: 768px) {
+    .task-schedule-fields {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 16px;
+        padding-block: 8px 4px;
+    }
+    .task-schedule-fields label { gap: 6px; }
+}
