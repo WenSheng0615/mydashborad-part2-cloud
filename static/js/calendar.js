@@ -11,22 +11,12 @@ function showWeek() {
     const index = cells.findIndex(c=>c.id==='date-'+selectedDateStr);
     cells.forEach((c,i)=>c.classList.toggle('other-week', !monthExpanded && Math.floor(i/7)!==Math.floor(index/7)));
     const toggle = document.getElementById('week-toggle');
-    toggle.textContent = monthExpanded ? '收合至本週' : '展開整月';
+    toggle.textContent = monthExpanded ? '收合至該週' : '展開整月';
     toggle.setAttribute('aria-expanded',String(monthExpanded));
 }
 function stepCalendar(delta) {
     if (!mobileCal.matches || monthExpanded) return changeMonth(delta);
-    const d = new Date(selectedDateStr+'T12:00:00');
-    // At month boundaries, visit both partial rows.
-    d.setDate(d.getDate() + (delta>0 ? 7-d.getDay() : -1-d.getDay()));
-    if (d.getMonth()!==currentDate.getMonth()) {
-        d.setTime(new Date(currentDate.getFullYear(),currentDate.getMonth()+(delta>0?1:0),delta>0?1:0).getTime());
-    }
-    selectedDateStr=d.toLocaleDateString('en-CA');
-    if (d.getMonth()===currentDate.getMonth()) return selectDate(selectedDateStr);
-    currentDate=d;
-    currentMonthEvents=[];
-    initCalendar();
+    selectDate(shiftDay(selectedDateStr, delta * 7));
 }
 let currentDate = new Date();
 let currentMonthEvents = [];
@@ -61,16 +51,11 @@ function renderCalendar() {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const todayStr = new Date().toLocaleDateString('en-CA');
 
-    // 填補空白
-    for (let i = 0; i < firstDay; i++) {
-        grid.innerHTML += `<div class="day-cell empty"></div>`;
-    }
-
-    for (let i = 1; i <= daysInMonth; i++) {
-        const mm = String(month + 1).padStart(2, '0');
-        const dd = String(i).padStart(2, '0');
-        const dateStr = `${year}-${mm}-${dd}`;
-
+    const lastWeekday = new Date(year, month + 1, 0).getDay();
+    for (let offset = 1 - firstDay; offset <= daysInMonth + 6 - lastWeekday; offset++) {
+        const day = new Date(year, month, offset, 12);
+        const dateStr = day.toLocaleDateString('en-CA');
+        const adjacent = day.getMonth() !== month;
         const isToday = (dateStr === todayStr);
         const isSelected = (dateStr === selectedDateStr);
 
@@ -99,9 +84,9 @@ function renderCalendar() {
         }
 
         grid.innerHTML += `
-            <div class="day-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" 
+            <div class="day-cell ${adjacent ? 'adjacent-month' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}"
                  id="date-${dateStr}" onclick="selectDate('${dateStr}')">
-                <div class="day-number">${i}</div>
+                <div class="day-number">${day.getDate()}</div>
                 <div class="event-dots">${dotsHtml}</div>${dayEvents.length ? `<span class="event-count">${dayEvents.length} 筆</span>` : ""}
             </div>`;
     }
@@ -114,8 +99,8 @@ async function fetchEvents() {
     try {
         const revision = labelRevision;
         const results = await Promise.allSettled([
-            FlowUI.request(`/api/calendar/events?year=${year}&month=${month}`),
-            FlowUI.request(`/api/calendar/icloud/events?year=${year}&month=${month}`),
+            FlowUI.request(`/api/calendar/events?year=${year}&month=${month}&full_weeks=true`),
+            FlowUI.request(`/api/calendar/icloud/events?year=${year}&month=${month}&full_weeks=true`),
             FlowUI.request("/api/calendar/labels")
         ]);
         if (requestId !== calendarRequest) return;
@@ -147,6 +132,11 @@ async function fetchEvents() {
 
 function selectDate(dateStr) {
     selectedDateStr = dateStr;
+    const selected = new Date(dateStr + 'T12:00:00');
+    if (currentDate.getMonth() !== selected.getMonth() || currentDate.getFullYear() !== selected.getFullYear()) {
+        currentDate = selected;
+        return initCalendar();
+    }
     showWeek();
     document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('selected'));
     const cell = document.getElementById(`date-${dateStr}`);

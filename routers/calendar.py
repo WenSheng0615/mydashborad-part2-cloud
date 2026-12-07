@@ -3,7 +3,7 @@ from database import get_db
 from models.legacy import CalendarLabel, EventLabel
 from routers.notes import owner, label_data
 from sqlalchemy.dialects.sqlite import insert
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from fastapi import APIRouter, Form, Request, HTTPException, Query
 from fastapi.responses import JSONResponse
 
@@ -22,14 +22,22 @@ def _calendar_service(request: Request):
         return None, JSONResponse(body, status)
     return service, None
 
+def calendar_range(year, month, full_weeks):
+    zone = ZoneInfo(APP_TIMEZONE)
+    start = datetime(year, month, 1, tzinfo=zone)
+    end = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=zone)
+    if full_weeks:
+        start -= timedelta(days=(start.weekday() + 1) % 7)
+        end += timedelta(days=(6 - end.weekday()) % 7)
+    return start, end
+
+
 @router.get("/events")
-def get_events(request: Request, year: int, month: int):
+def get_events(request: Request, year: int, month: int, full_weeks: bool = False):
     service, err = _calendar_service(request)
     if err: return err
     try:
-        start_date = datetime(year, month, 1, tzinfo=ZoneInfo(APP_TIMEZONE))
-        if month == 12: end_date = datetime(year + 1, 1, 1, tzinfo=ZoneInfo(APP_TIMEZONE))
-        else: end_date = datetime(year, month + 1, 1, tzinfo=ZoneInfo(APP_TIMEZONE))
+        start_date, end_date = calendar_range(year, month, full_weeks)
 
         events_result = service.events().list(
             calendarId='primary',
@@ -123,14 +131,13 @@ def delete_event(request: Request, event_id: str = Form(...)):
 
 
 @router.get("/icloud/events")
-def icloud_events(request: Request, year: int = Query(ge=1970, le=9998), month: int = Query(ge=1, le=12)):
+def icloud_events(request: Request, year: int = Query(ge=1970, le=9998), month: int = Query(ge=1, le=12), full_weeks: bool = False):
     from database import get_session_info
     from services.icloud_calendar import read_events
     session = get_session_info(request.cookies.get("session_id"))
     if not session or not session.user_email:
         raise HTTPException(401, "請先登入")
-    start = datetime(year, month, 1, tzinfo=ZoneInfo(APP_TIMEZONE))
-    end = datetime(year + (month == 12), 1 if month == 12 else month + 1, 1, tzinfo=ZoneInfo(APP_TIMEZONE))
+    start, end = calendar_range(year, month, full_weeks)
     try:
         return read_events(session.user_email, start, end)
     except Exception:
