@@ -146,3 +146,50 @@ body.light-mode .task-time-input,
 body.light-mode .modal-input {
     color-scheme: light;
 }
+@media (max-width: 768px) {
+    #view-tasks .kanban-board {
+        flex: none;
+        height: auto;
+        overflow: visible;
+        gap: 12px;
+    }
+
+    #view-tasks .kanban-column {
+        flex: none;
+        min-width: 0;
+        min-height: 0;
+        height: auto;
+        margin: 0;
+    }
+
+    #view-tasks .task-list-area {
+        flex: none;
+        min-height: 44px;
+        box-sizing: border-box;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    #view-tasks .task-list-area > p:only-child {
+        margin: 0;
+        color: var(--text-sub);
+    }
+
+    #view-tasks .task-content {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    #view-tasks .kanban-column:has(.task-list-area > p:only-child) {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+    }
+
+    #view-tasks .kanban-column:has(.task-list-area > p:only-child) .column-header {
+        text-align: start;
+        border-top: 0;
+        border-bottom: 0;
+        border-inline-start: 4px solid currentColor;
+    }
+}
