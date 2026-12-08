@@ -281,12 +281,15 @@
     font:inherit; font-size:.9rem; font-weight:600; text-decoration:none; cursor:pointer;
 }
 #cal-services-trigger {
-    gap:8px; margin-block:4px; padding:0 14px; border-radius:24px;
-    background:var(--card-bg); color:var(--text-main); border:1px solid var(--border-color);
+    gap:7px; margin-block:4px; padding:0 8px; border:0; border-radius:6px;
+    background:transparent; color:var(--accent);
+}
+#cal-services-trigger:hover,
+.calendar-services:has(#cal-services-panel:popover-open) #cal-services-trigger {
+    background:var(--accent-dim);
 }
 #cal-services-count {
-    padding:2px 7px; background:var(--accent-dim); color:var(--accent);
-    border-radius:12px; font-size:.8rem; font-variant-numeric:tabular-nums;
+    color:var(--text-sub); font-size:.85rem; font-weight:500; font-variant-numeric:tabular-nums;
 }
 #cal-services-trigger::after {
     content:""; width:6px; height:6px; margin-inline-start:2px; color:var(--accent);
