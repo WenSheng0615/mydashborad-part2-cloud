@@ -128,3 +128,11 @@ class EventLabel(Base):
     user_email = Column(String, primary_key=True)
     event_key = Column(String, primary_key=True)
     label_id = Column(String, ForeignKey("calendar_labels.id"), nullable=False)
+
+
+class GoogleTaskTime(Base):
+    __tablename__ = "google_task_times"
+    user_email = Column(String, primary_key=True)
+    list_id = Column(String, primary_key=True)
+    task_id = Column(String, primary_key=True)
+    due_time = Column(String(5), nullable=False)

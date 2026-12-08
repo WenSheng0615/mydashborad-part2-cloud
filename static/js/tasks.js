@@ -131,9 +131,9 @@ function renderColumn(divId, tasks, stage) {
         const date = (task.due_date || '').slice(0,10);
         const meta=FlowUI.node('div',null,'task-meta'), actions=FlowUI.node('div',null,'task-actions');
         const edit=FlowUI.node('button','編輯','task-btn');
-        edit.onclick=()=>openEditTaskModal(task.id,encodeURIComponent(task.content),stage,date,'');
+        edit.onclick=()=>openEditTaskModal(task.id,encodeURIComponent(task.content),stage,date,task.due_time || '');
         const remove=FlowUI.node('button','刪除','task-btn del');remove.onclick=()=>deleteTask(task.id,stage);
-        actions.append(edit,remove);meta.append(FlowUI.node('span',date ? `到期：${date}` : '未排日期','due-date-tag'),actions);
+        actions.append(edit,remove);meta.append(FlowUI.node('span',date ? `到期：${[date, task.due_time].filter(Boolean).join(" · ")}` : '未排日期','due-date-tag'),actions);
         card.append(FlowUI.node('div',task.content,'task-content'),meta);div.append(card);
     }
 }
@@ -170,6 +170,7 @@ async function addTask() {
         fd.append('due_date', dateInput.value); // 後端會處理成 RFC3339
     }
 
+    fd.append('due_time', document.getElementById('task-time').value);
     await FlowUI.request('/api/tasks/add', { method: 'POST', body: fd });
     input.value = '';
     loadTasks();
@@ -213,17 +214,12 @@ async function submitEditTask() {
 
     if (!content.trim()) return alert("內容不能為空");
 
-    let due = "";
-    if (dateVal) {
-        due = dateVal;
-        if (timeVal) due += " " + timeVal;
-    }
-
     const fd = new FormData(); fd.append("list_id", googleTaskListId);
     fd.append('task_id', id);
     fd.append('content', content);
     fd.append('stage', stage);
-    fd.append('due_date', due);
+    fd.append('due_date', dateVal);
+    fd.append('due_time', dateVal ? timeVal : '');
 
     await FlowUI.request('/api/tasks/update', { method: 'POST', body: fd });
     closeEditTaskModal();
