@@ -276,12 +276,32 @@
 #calendar-grid .adjacent-month .day-number { color:var(--text-sub); }
 @media (min-width:769px) { #calendar-grid .adjacent-month { visibility:hidden; } }
 
-#cal-services-trigger, .cal-service-row a, .cal-service-row button {
-    display:inline-flex; align-items:center; gap:6px; min-height:44px; border:0;
-    padding:0 10px; border-radius:8px; background:var(--input-bg); color:var(--accent);
-    font:inherit; cursor:pointer; text-decoration:none;
+#cal-services-trigger, .cal-service-row :is(a,button) {
+    display:inline-flex; align-items:center; min-height:44px; box-sizing:border-box;
+    font:inherit; font-size:.9rem; font-weight:600; text-decoration:none; cursor:pointer;
 }
-#cal-services-trigger { margin-block:4px; font-size:.9rem; }
+#cal-services-trigger {
+    gap:8px; margin-block:4px; padding:0 14px; border-radius:24px;
+    background:var(--card-bg); color:var(--text-main); border:1px solid var(--border-color);
+}
+#cal-services-count {
+    padding:2px 7px; background:var(--accent-dim); color:var(--accent);
+    border-radius:12px; font-size:.8rem; font-variant-numeric:tabular-nums;
+}
+#cal-services-trigger::after {
+    content:""; width:6px; height:6px; margin-inline-start:2px; color:var(--accent);
+    border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+.calendar-services:has(#cal-services-panel:popover-open) #cal-services-trigger::after { transform:rotate(225deg); }
+.cal-service-row :is(a,button) {
+    padding:0 16px; border:1px solid transparent; border-radius:var(--radius-control);
+    background:var(--accent); color:var(--on-accent);
+}
+.cal-service-row button { background:var(--card-bg); color:var(--accent); border-color:var(--border-color); }
+#cal-services-trigger:focus-visible, .cal-service-row :is(a,button):focus-visible {
+    outline:2px solid var(--accent); outline-offset:2px;
+}
+#cal-services-trigger:active, .cal-service-row :is(a,button):active { transform:translateY(1px); }
 #cal-services-panel {
     box-sizing:border-box; width:min(320px,calc(100vw - 24px)); max-height:var(--services-space,75dvh); overflow:auto;
     position:fixed; inset:auto; margin:0; padding:16px; border:1px solid var(--border-color); border-radius:14px;
