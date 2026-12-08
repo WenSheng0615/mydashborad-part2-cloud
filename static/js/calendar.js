@@ -125,13 +125,11 @@ function renderCalendarServices(results = []) {
         }
         const row = document.createElement('div');
         row.className = 'cal-service-row';
-        const info = document.createElement('div');
         const name = document.createElement('strong');
         name.textContent = source.name;
         const detail = document.createElement('small');
         detail.textContent = status;
-        info.append(name, detail);
-        row.append(info);
+        row.append(name, detail);
         if (action) {
             const retry = action === '重試';
             const control = document.createElement(retry ? 'button' : 'a');
@@ -140,6 +138,8 @@ function renderCalendarServices(results = []) {
             if (retry) control.onclick = fetchEvents;
             else control.href = '/account?connect=' + source.id + '#connections';
             row.append(control);
+        } else if (status === '已連線') {
+            detail.className = 'cal-service-connected';
         }
         list.append(row);
     });
