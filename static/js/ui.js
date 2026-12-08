@@ -54,6 +54,7 @@ window.FlowUI = {
         if (!response.ok) {
             const detail = data.detail || data.error;
             const error=new Error(typeof detail === 'string' ? detail : `操作失敗 (${response.status})`);
+            error.httpStatus=response.status;error.reauthRequired=!!data.reauth_required;
             error.connectionRequired=!!data.connection_required;throw error;
         }
         return data;
