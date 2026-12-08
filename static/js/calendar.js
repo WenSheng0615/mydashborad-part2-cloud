@@ -92,29 +92,81 @@ function renderCalendar() {
     }
 }
 
+const calendarSources = [
+    {id:'calendar', name:'Google Calendar', endpoint:'/api/calendar/events'},
+    {id:'icloud', name:'iCloud Calendar', endpoint:'/api/calendar/icloud/events'}
+];
+
+function renderCalendarServices(results = []) {
+    const list = document.getElementById('cal-services-list');
+    list.replaceChildren();
+    let connected = 0;
+    calendarSources.forEach((source, index) => {
+        const result = results[index];
+        let status = '檢查中…';
+        let action = null;
+        if (result?.status === 'fulfilled') {
+            if (result.value.status === 'not_configured') {
+                status = '未連結';
+                action = '連結';
+            } else {
+                status = '已連線';
+                connected++;
+            }
+        } else if (result?.status === 'rejected') {
+            const error = result.reason;
+            if (error?.connectionRequired || error?.httpStatus === 401) {
+                status = error.reauthRequired ? '授權已失效' : '未連結';
+                action = error.reauthRequired ? '重新連結' : '連結';
+            } else {
+                status = '暫時無法載入';
+                action = '重試';
+            }
+        }
+        const row = document.createElement('div');
+        row.className = 'cal-service-row';
+        const info = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = source.name;
+        const detail = document.createElement('small');
+        detail.textContent = status;
+        info.append(name, detail);
+        row.append(info);
+        if (action) {
+            const retry = action === '重試';
+            const control = document.createElement(retry ? 'button' : 'a');
+            control.textContent = action;
+            control.setAttribute('aria-label', action + ' ' + source.name);
+            if (retry) control.onclick = fetchEvents;
+            else control.href = '/account?connect=' + source.id + '#connections';
+            row.append(control);
+        }
+        list.append(row);
+    });
+    document.getElementById('cal-services-count').textContent =
+        results.length ? connected + '/' + calendarSources.length : '…';
+}
 async function fetchEvents() {
     const requestId = ++calendarRequest;
+    renderCalendarServices();
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth() + 1;
     try {
         const revision = labelRevision;
         const results = await Promise.allSettled([
-            FlowUI.request(`/api/calendar/events?year=${year}&month=${month}&full_weeks=true`),
-            FlowUI.request(`/api/calendar/icloud/events?year=${year}&month=${month}&full_weeks=true`),
+            ...calendarSources.map(source => FlowUI.request(
+                `${source.endpoint}?year=${year}&month=${month}&full_weeks=true`)),
             FlowUI.request("/api/calendar/labels")
         ]);
         if (requestId !== calendarRequest) return;
-        const [google, icloud, labels] = results;
+        const [google, icloud] = results;
+        const labels = results.at(-1);
         if (revision === labelRevision) calendarLabels = labels.value || null;
         const data = {events: [
             ...(google.status === 'fulfilled' ? (google.value.events || []).map(e => ({...e, source: 'google'})) : []),
             ...(icloud.status === 'fulfilled' ? icloud.value.events || [] : [])
         ]};
-        document.getElementById('calendar-source-status').textContent =
-            `Google：${google.status === 'fulfilled' ? '已載入' : google.reason?.connectionRequired ? '尚未連接／需重新授權' : '讀取失敗'} · iCloud：${icloud.status !== 'fulfilled' ? '讀取失敗' : icloud.value.status === 'connected' ? '已載入' : '尚未連線'}`;
-        if(google.status!=='fulfilled' && google.reason?.connectionRequired){const link=FlowUI.node('a',' 管理服務連線 →');link.href='/account#connections';document.getElementById('calendar-source-status').append(link);}
-
-
+        renderCalendarServices(results.slice(0,-1));
         if (requestId !== calendarRequest) return;
         // 移除 loading
         const title = document.getElementById('cal-month-title').innerText.split(' (')[0];
@@ -122,7 +174,7 @@ async function fetchEvents() {
 
         if (data.error) return;
         currentMonthEvents = data.events || [];
-        if (!calendarLabels && currentMonthEvents.length) document.getElementById('calendar-source-status').append(' · 標籤讀取失敗，請重新整理');
+        document.getElementById('cal-label-status').textContent = !calendarLabels && currentMonthEvents.length ? '標籤讀取失敗，請重新整理' : '';
 
         renderCalendar(); // 重繪紅點
         if (document.getElementById(`date-${selectedDateStr}`)) selectDate(selectedDateStr);

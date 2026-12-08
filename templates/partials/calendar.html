@@ -5,7 +5,13 @@
     </div>
 
     <div class="calendar-services">
-        <p id="calendar-source-status" role="status">Google · iCloud</p>
+        <button type="button" id="cal-services-trigger" popovertarget="cal-services-panel">日曆連線 <span id="cal-services-count">…</span> ⌄</button>
+        <section id="cal-services-panel" popover aria-label="日曆連線">
+            <h3>日曆連線</h3>
+            <div id="cal-services-list"></div>
+            <p id="cal-label-status" role="status"></p>
+            <a href="/account#connections">管理服務連線 →</a>
+        </section>
         <button class="calendar-refresh" type="button" onclick="initCalendar()" aria-label="重新整理行程">↻</button>
     </div>
     <div class="calendar-layout">

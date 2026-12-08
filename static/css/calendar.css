@@ -230,7 +230,7 @@
 .calendar-label-menu button[aria-pressed=true] { background:var(--input-bg); }
 #calendar-grid .event-dot { box-shadow:0 0 0 1px var(--text-sub); }
 
-#calendar-source-status { color:var(--text-sub); font-size:.85rem; }
+
 .calendar-refresh { display:none; }
 #week-toggle { display:none; }
 .event-location { overflow-wrap:anywhere; margin-top:4px; }
@@ -275,3 +275,21 @@
 
 #calendar-grid .adjacent-month .day-number { color:var(--text-sub); }
 @media (min-width:769px) { #calendar-grid .adjacent-month { visibility:hidden; } }
+
+#cal-services-trigger, .cal-service-row a, .cal-service-row button {
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; border:0;
+    padding:0 10px; border-radius:8px; background:var(--input-bg); color:var(--accent);
+    font:inherit; cursor:pointer; text-decoration:none;
+}
+#cal-services-trigger { margin-block:4px; font-size:.9rem; }
+#cal-services-panel {
+    box-sizing:border-box; width:min(320px,calc(100vw - 24px)); max-height:75dvh; overflow:auto;
+    margin:auto; padding:16px; border:1px solid var(--border-color); border-radius:14px;
+    background:var(--card-bg); color:var(--text-main); box-shadow:0 8px 30px #0003;
+}
+#cal-services-panel::backdrop { background:#182a392b; }
+#cal-services-panel h3 { margin:0 0 8px; }
+.cal-service-row { display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--border-color); padding:8px 0; min-height:44px; }
+.cal-service-row small { display:block; color:var(--text-sub); margin-top:2px; }
+#cal-services-panel > a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); }
+#cal-label-status:empty { display:none; }
