@@ -206,7 +206,7 @@ body.light-mode .modal-input {
 }
 #task-input { grid-column:1 / -1; }
  .task-composer .task-create { grid-column:2; grid-row:2; width:auto; min-height:44px; padding:0 14px; background:var(--accent); color:white; }
-.task-schedule-controls, .task-shortcuts, .task-month-nav, .task-clock { display:flex; align-items:center; gap:8px; }
+.task-schedule-controls, .task-shortcuts, .task-month-nav { display:flex; align-items:center; gap:8px; }
 .task-schedule-controls { flex-wrap:wrap; }
 .task-schedule-controls button, .task-picker button {
     min-height:44px; padding:4px 10px; border:0; border-radius:8px; background:var(--input-bg);
@@ -224,6 +224,14 @@ body.light-mode .modal-input {
 .task-dates { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; }
 .task-dates span { font-size:.8rem; color:var(--text-sub); }
 .task-dates button { background:transparent; padding:0; }
-.task-dates button[aria-pressed=true], .task-clock button { background:var(--accent); color:white; }
-.task-clock { align-items:end; margin:16px 0 12px; }
-.task-clock label { flex:1; min-width:0; display:grid; gap:4px; }
+.task-dates button[aria-pressed=true], .task-time-actions .apply-time { background:var(--accent); color:white; }
+.task-wheel-labels, .task-wheels { display:grid; grid-template-columns:1fr 20px 1fr; text-align:center; align-items:center; }
+.task-wheel-labels { margin:14px 0 4px; color:var(--text-sub); font-size:.85rem; }
+.task-wheel-labels span:last-child { grid-column:3; }
+.task-wheels { position:relative; isolation:isolate; font-size:1.35rem; font-variant-numeric:tabular-nums; }
+.task-wheels::before { content:""; position:absolute; inset:44px 0; background:var(--input-bg); border-radius:10px; z-index:-1; }
+.task-wheel { height:132px; overflow-y:auto; scroll-snap-type:y mandatory; overscroll-behavior:contain; scrollbar-width:none; }
+.task-wheel::-webkit-scrollbar { display:none; }
+.task-wheel::before,.task-wheel::after { content:""; display:block; height:44px; }
+.task-wheel > div { height:44px; line-height:44px; scroll-snap-align:center; cursor:pointer; }
+.task-time-actions { display:flex; justify-content:space-between; margin-top:14px; }

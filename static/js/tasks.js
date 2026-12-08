@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const timeButton = document.getElementById('task-time-button');
     const datePanel = document.getElementById('task-date-panel');
     const timePanel = document.getElementById('task-time-panel');
-    const clock = timePanel.querySelector('form');
+    const wheels = [...timePanel.querySelectorAll('.task-wheel')];
     let month;
     const key = day => day.toLocaleDateString('en-CA');
     function refresh() {
@@ -65,17 +65,48 @@ document.addEventListener('DOMContentLoaded', () => {
         day.setDate(day.getDate()+Number(btn.dataset.day));
         chooseDate(btn.dataset.day === '' ? '' : key(day));
     };
-    timePanel.addEventListener('beforetoggle', e => {
-        if (e.newState !== 'open') return;
-        const [hours, minutes] = time.value.split(':');
-        clock.elements.hour.value = hours || '';
-        clock.elements.minute.value = minutes || '';
-    });
-    for (const btn of timePanel.querySelectorAll('[data-time]')) btn.onclick = () => chooseTime(btn.dataset.time);
-    clock.onsubmit = e => {
+    function wheelValue(wheel) {
+        const height = wheel.firstElementChild.offsetHeight;
+        return Math.min(Number(wheel.getAttribute('aria-valuemax')), Math.max(0, Math.round(wheel.scrollTop / height)));
+    }
+    function setWheel(wheel, value) {
+        wheel.scrollTop = value * wheel.firstElementChild.offsetHeight;
+        wheel.setAttribute('aria-valuenow', String(value));
+    }
+    for (const wheel of wheels) {
+        const max = Number(wheel.getAttribute('aria-valuemax'));
+        for (let n = 0; n <= max; n++) {
+            const row = document.createElement('div');
+            row.textContent = String(n).padStart(2, '0');
+            row.setAttribute('aria-hidden', 'true');
+            row.onclick = () => setWheel(wheel, n);
+            wheel.append(row);
+        }
+        wheel.onscroll = () => {
+            if (timePanel.matches(':popover-open')) wheel.setAttribute('aria-valuenow', String(wheelValue(wheel)));
+        };
+        wheel.onkeydown = e => {
+            const value = wheelValue(wheel);
+            const targets = {ArrowUp:value-1, ArrowDown:value+1, Home:0, End:max};
+            if (!(e.key in targets)) return;
+            e.preventDefault();
+            setWheel(wheel, Math.max(0, Math.min(max, targets[e.key])));
+        };
+    }
+    timeButton.addEventListener('click', e => {
         e.preventDefault();
-        chooseTime([clock.elements.hour.value, clock.elements.minute.value].map(v => v.padStart(2,'0')).join(':'));
-    };
+        if (timePanel.matches(':popover-open')) {
+            timePanel.hidePopover();
+            return;
+        }
+        timePanel.showPopover();
+        const now = new Date();
+        const values = time.value ? time.value.split(':').map(Number) : [now.getHours(), now.getMinutes()];
+        wheels.forEach((wheel, i) => setWheel(wheel, values[i]));
+    });
+    timePanel.querySelector('[data-time]').onclick = () => chooseTime('');
+    timePanel.querySelector('.apply-time').onclick = () =>
+        chooseTime(wheels.map(wheel => String(wheelValue(wheel)).padStart(2, '0')).join(':'));
     date.value = key(new Date());
     refresh();
 });

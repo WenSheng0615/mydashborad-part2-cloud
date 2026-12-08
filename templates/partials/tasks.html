@@ -18,13 +18,14 @@
             <div class="task-dates"></div>
         </div>
         <div popover id="task-time-panel" class="task-picker" aria-label="截止時間">
-            <div class="task-shortcuts"><button data-time="09:00">09:00</button><button data-time="12:00">12:00</button><button data-time="18:00">18:00</button></div>
-            <form class="task-clock">
-                <label>時<input name="hour" inputmode="numeric" maxlength="2" pattern="([01]?[0-9]|2[0-3])" placeholder="00" required></label>
-                <label>分<input name="minute" inputmode="numeric" maxlength="2" pattern="[0-5]?[0-9]" placeholder="00" required></label>
-                <button type="submit">套用</button>
-            </form>
-            <button data-time="">清除時間</button>
+            <strong>截止時間</strong>
+            <div class="task-wheel-labels" aria-hidden="true"><span>時</span><span>分</span></div>
+            <div class="task-wheels">
+                <div class="task-wheel" role="spinbutton" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="23"></div>
+                <span aria-hidden="true">:</span>
+                <div class="task-wheel" role="spinbutton" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="59"></div>
+            </div>
+            <div class="task-time-actions"><button data-time="">清除時間</button><button class="apply-time">套用</button></div>
         </div>
         <button class="btn-tool task-create" type="button" onclick="addTask()">＋ 新增</button>
     </div>
