@@ -1,10 +1,114 @@
 let googleTaskListId = "@default";
 document.addEventListener('DOMContentLoaded', () => {
-    // Tasks is loaded by openApp only, after the user chooses this panel.
-    // ★ 自動帶入今天日期 ★
-    const today = new Date().toLocaleDateString('en-CA');
-    const dateInput = document.getElementById('task-date');
-    if (dateInput) dateInput.value = today;
+    const date = document.getElementById('task-date');
+    if (!date) return;
+    const time = document.getElementById('task-time');
+    const dateButton = document.getElementById('task-date-button');
+    const timeButton = document.getElementById('task-time-button');
+    const datePanel = document.getElementById('task-date-panel');
+    const timePanel = document.getElementById('task-time-panel');
+    const wheels = [...timePanel.querySelectorAll('.task-wheel')];
+    let month;
+    const key = day => day.toLocaleDateString('en-CA');
+    function refresh() {
+        dateButton.textContent = date.value === key(new Date()) ? '今天' : date.value.replaceAll('-', '/') || '未排日期';
+        timeButton.textContent = time.value || '＋ 時間';
+        timeButton.disabled = !date.value;
+    }
+    function chooseDate(value) {
+        date.value = value;
+        if (!value) time.value = '';
+        refresh();
+        datePanel.hidePopover();
+        dateButton.focus({preventScroll:true});
+    }
+    function chooseTime(value) {
+        time.value = value;
+        refresh();
+        timePanel.hidePopover();
+        timeButton.focus({preventScroll:true});
+    }
+    function drawMonth() {
+        const year = month.getFullYear(), index = month.getMonth();
+        datePanel.querySelector('strong').textContent = year + '年 ' + (index + 1) + '月';
+        const grid = datePanel.querySelector('.task-dates');
+        grid.replaceChildren();
+        for (const weekday of '日一二三四五六') {
+            const label = document.createElement('span');
+            label.textContent = weekday;
+            grid.append(label);
+        }
+        const count = new Date(year,index+1,0).getDate();
+        for (let n = 1; n <= count; n++) {
+            const button = document.createElement('button');
+            const value = key(new Date(year,index,n,12));
+            button.textContent = n;
+            button.setAttribute('aria-label',value);
+            button.setAttribute('aria-pressed',String(value === date.value));
+            if (n === 1) button.style.gridColumnStart = month.getDay()+1;
+            button.onclick = () => chooseDate(value);
+            grid.append(button);
+        }
+    }
+    datePanel.addEventListener('beforetoggle', e => {
+        if (e.newState !== 'open') return;
+        const selected = date.value ? new Date(date.value+'T12:00:00') : new Date();
+        month = new Date(selected.getFullYear(), selected.getMonth(), 1);
+        drawMonth();
+    });
+    for (const btn of datePanel.querySelectorAll('[data-step]')) btn.onclick = () => {
+        month.setMonth(month.getMonth()+Number(btn.dataset.step));
+        drawMonth();
+    };
+    for (const btn of datePanel.querySelectorAll('[data-day]')) btn.onclick = () => {
+        const day = new Date();
+        day.setDate(day.getDate()+Number(btn.dataset.day));
+        chooseDate(btn.dataset.day === '' ? '' : key(day));
+    };
+    function wheelValue(wheel) {
+        const height = wheel.firstElementChild.offsetHeight;
+        return Math.min(Number(wheel.getAttribute('aria-valuemax')), Math.max(0, Math.round(wheel.scrollTop / height)));
+    }
+    function setWheel(wheel, value) {
+        wheel.scrollTop = value * wheel.firstElementChild.offsetHeight;
+        wheel.setAttribute('aria-valuenow', String(value));
+    }
+    for (const wheel of wheels) {
+        const max = Number(wheel.getAttribute('aria-valuemax'));
+        for (let n = 0; n <= max; n++) {
+            const row = document.createElement('div');
+            row.textContent = String(n).padStart(2, '0');
+            row.setAttribute('aria-hidden', 'true');
+            row.onclick = () => setWheel(wheel, n);
+            wheel.append(row);
+        }
+        wheel.onscroll = () => {
+            if (timePanel.matches(':popover-open')) wheel.setAttribute('aria-valuenow', String(wheelValue(wheel)));
+        };
+        wheel.onkeydown = e => {
+            const value = wheelValue(wheel);
+            const targets = {ArrowUp:value-1, ArrowDown:value+1, Home:0, End:max};
+            if (!(e.key in targets)) return;
+            e.preventDefault();
+            setWheel(wheel, Math.max(0, Math.min(max, targets[e.key])));
+        };
+    }
+    timeButton.addEventListener('click', e => {
+        e.preventDefault();
+        if (timePanel.matches(':popover-open')) {
+            timePanel.hidePopover();
+            return;
+        }
+        timePanel.showPopover();
+        const now = new Date();
+        const values = time.value ? time.value.split(':').map(Number) : [now.getHours(), now.getMinutes()];
+        wheels.forEach((wheel, i) => setWheel(wheel, values[i]));
+    });
+    timePanel.querySelector('[data-time]').onclick = () => chooseTime('');
+    timePanel.querySelector('.apply-time').onclick = () =>
+        chooseTime(wheels.map(wheel => String(wheelValue(wheel)).padStart(2, '0')).join(':'));
+    date.value = key(new Date());
+    refresh();
 });
 
 async function loadTasks() {
@@ -27,9 +131,9 @@ function renderColumn(divId, tasks, stage) {
         const date = (task.due_date || '').slice(0,10);
         const meta=FlowUI.node('div',null,'task-meta'), actions=FlowUI.node('div',null,'task-actions');
         const edit=FlowUI.node('button','編輯','task-btn');
-        edit.onclick=()=>openEditTaskModal(task.id,encodeURIComponent(task.content),stage,date,'');
+        edit.onclick=()=>openEditTaskModal(task.id,encodeURIComponent(task.content),stage,date,task.due_time || '');
         const remove=FlowUI.node('button','刪除','task-btn del');remove.onclick=()=>deleteTask(task.id,stage);
-        actions.append(edit,remove);meta.append(FlowUI.node('span',date ? `到期：${date}` : '未排日期','due-date-tag'),actions);
+        actions.append(edit,remove);meta.append(FlowUI.node('span',date ? `到期：${[date, task.due_time].filter(Boolean).join(" · ")}` : '未排日期','due-date-tag'),actions);
         card.append(FlowUI.node('div',task.content,'task-content'),meta);div.append(card);
     }
 }
@@ -66,6 +170,7 @@ async function addTask() {
         fd.append('due_date', dateInput.value); // 後端會處理成 RFC3339
     }
 
+    fd.append('due_time', document.getElementById('task-time').value);
     await FlowUI.request('/api/tasks/add', { method: 'POST', body: fd });
     input.value = '';
     loadTasks();
@@ -109,17 +214,12 @@ async function submitEditTask() {
 
     if (!content.trim()) return alert("內容不能為空");
 
-    let due = "";
-    if (dateVal) {
-        due = dateVal;
-        if (timeVal) due += " " + timeVal;
-    }
-
     const fd = new FormData(); fd.append("list_id", googleTaskListId);
     fd.append('task_id', id);
     fd.append('content', content);
     fd.append('stage', stage);
-    fd.append('due_date', due);
+    fd.append('due_date', dateVal);
+    fd.append('due_time', dateVal ? timeVal : '');
 
     await FlowUI.request('/api/tasks/update', { method: 'POST', body: fd });
     closeEditTaskModal();

@@ -4,21 +4,30 @@
         <div class="user-placeholder"></div>
     </div>
 
-    <div
-        style="display:flex; gap:10px; margin-bottom:20px; background:var(--card-bg); padding:15px; border-radius:16px; border:1px solid var(--border-color); flex-wrap: wrap;">
-        <input type="text" id="task-input" placeholder="輸入待辦事項..."
-            style="flex:2; min-width: 200px; background:var(--input-bg); border:1px solid var(--border-color); padding:10px; border-radius:8px; color:var(--text-main); outline:none;"
+    <div class="task-composer">
+        <input type="text" id="task-input" aria-label="待辦事項" placeholder="輸入待辦事項…"
             onkeyup="if(event.key==='Enter') addTask()">
-
-        <input type="date" id="task-date" class="task-date-input"
-            style="background:var(--input-bg); border:1px solid var(--border-color); padding:10px; border-radius:8px; color:var(--text-main); outline:none;">
-        <input type="time" id="task-time" class="task-time-input"
-            style="background:var(--input-bg); border:1px solid var(--border-color); padding:10px; border-radius:8px; color:var(--text-main); outline:none;">
-
-        <button class="btn-tool" style="width:auto; padding:0 20px; background:var(--accent); color:white;"
-            onclick="addTask()">
-            <i class="fa-solid fa-plus"></i> 新增
-        </button>
+        <div class="task-schedule-controls">
+            <input type="hidden" id="task-date"><input type="hidden" id="task-time">
+            <button type="button" id="task-date-button" popovertarget="task-date-panel">今天</button>
+            <button type="button" id="task-time-button" popovertarget="task-time-panel">＋ 時間</button>
+        </div>
+        <div popover id="task-date-panel" class="task-picker" aria-label="截止日期">
+            <div class="task-shortcuts"><button data-day="0">今天</button><button data-day="1">明天</button><button data-day="">未排日期</button></div>
+            <div class="task-month-nav"><button data-step="-1" aria-label="上個月">‹</button><strong aria-live="polite"></strong><button data-step="1" aria-label="下個月">›</button></div>
+            <div class="task-dates"></div>
+        </div>
+        <div popover id="task-time-panel" class="task-picker" aria-label="截止時間">
+            <strong>截止時間</strong>
+            <div class="task-wheel-labels" aria-hidden="true"><span>時</span><span>分</span></div>
+            <div class="task-wheels">
+                <div class="task-wheel" role="spinbutton" tabindex="0" aria-label="小時" aria-valuemin="0" aria-valuemax="23"></div>
+                <span aria-hidden="true">:</span>
+                <div class="task-wheel" role="spinbutton" tabindex="0" aria-label="分鐘" aria-valuemin="0" aria-valuemax="59"></div>
+            </div>
+            <div class="task-time-actions"><button data-time="">清除時間</button><button class="apply-time">套用</button></div>
+        </div>
+        <button class="btn-tool task-create" type="button" onclick="addTask()">＋ 新增</button>
     </div>
 
     <div class="kanban-board">
