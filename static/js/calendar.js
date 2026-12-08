@@ -439,7 +439,23 @@ function attachEventActions(card, event) {
         }
     };
 }
+
+const servicesPanel = document.getElementById('cal-services-panel');
+const servicesTrigger = document.getElementById('cal-services-trigger');
+function placeServicesPanel() {
+    const rect = servicesTrigger.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const top = rect.bottom + 6;
+    const panelWidth = Math.min(320, width - 24);
+    servicesPanel.style.top = top + 'px';
+    servicesPanel.style.left = Math.max(12, Math.min(rect.left, width - panelWidth - 12)) + 'px';
+    servicesPanel.style.setProperty('--services-space', Math.max(0, window.innerHeight - top - 12) + 'px');
+}
+servicesPanel.addEventListener('beforetoggle', event => {
+    if (event.newState === 'open') placeServicesPanel();
+});
 function repositionCalendarMenu() {
+    if (servicesPanel.matches(':popover-open')) placeServicesPanel();
     document.querySelector('.calendar-label-menu:popover-open')?.positionPanel();
 }
 document.getElementById('view-calendar').addEventListener('scroll', repositionCalendarMenu, true);
