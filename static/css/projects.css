@@ -553,3 +553,22 @@ dialog::backdrop {background:#21374966}
  .project-tabs [role=tab] {flex:1;padding:10px 6px;font-size:13px;white-space:nowrap}
  .daily-secondary .row {display:grid}.daily-secondary .row .text {min-width:0}
 }
+
+@media (max-width:760px) {
+    main:has(.onboarding) .topbar { min-height:56px; }
+    main:has(.onboarding) .hero { padding:16px 0 12px; }
+    main:has(.onboarding) .hero h1 { margin:0; font-size:1.4rem; }
+    main:has(.onboarding) :is(.hero .eyebrow, #page-subtitle, footer),
+    .onboarding-intro > :is(.eyebrow, h2) { display:none; }
+    .onboarding-intro { padding:14px 16px; }
+    .onboarding-intro > p.muted { margin:0; line-height:1.5; }
+    .onboarding .primary { min-height:44px; padding:8px 14px; margin-top:10px; }
+    .onboarding .setup-steps { padding:12px 16px; gap:10px; }
+    .setup-steps li { gap:10px; }
+    .setup-steps .step-number { width:26px; height:26px; border:0; }
+    .setup-steps h3 { margin:0; font-size:.9rem; }
+}
+@media (max-width:760px) and (max-height:680px) {
+    .onboarding .setup-steps { gap:6px; }
+    .onboarding .setup-steps p { display:none; }
+}
